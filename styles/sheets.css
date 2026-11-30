@@ -1,0 +1,1037 @@
+/* Sheets and interface: restyles SWADE's sheets and windows (and optionally the whole interface) to match
+   whichever WildCard theme is active. scripts/themes.js loads it and sets the body classes below
+   (setting "sheetTheme": Whole interface, Sheets and SWADE windows, or Off).
+
+   Nothing here names a color. Every color, corner, heading style and frame decoration comes from the
+   active WildCard theme's palette: the --wc-t-* variables WildCard defines on body.wc-theme-NAME
+   (see styles/themes.css for the list). So a new WildCard theme with a full palette is matched
+   automatically. For a touch that only one theme should get, add rules scoped to body.wct-on.wc-theme-NAME.
+
+   Two scopes:
+     body.wct-on           actor and item sheets, and SWADE's own windows (roll dialog, tweaks, setting config...)
+     body.wct-on.wct-all   additionally every other window, the sidebar, chat, combat tracker, menus
+
+   Loaded into Foundry's "modules" cascade layer, after the system's, so these rules win without !important;
+   before themes.css in that layer, the same order as when it was its own module. */
+
+/* Short names for the palette, used throughout this file */
+body.wct-on {
+  --wct-bg: var(--wc-t-bg);
+  --wct-frame: var(--wc-t-frame);
+  --wct-panel: var(--wc-t-panel);
+  --wct-line: var(--wc-t-line);
+  --wct-line-dim: var(--wc-t-line-dim);
+  --wct-red: var(--wc-t-accent);
+  --wct-red-hi: var(--wc-t-accent-hi);
+  --wct-glow: var(--wc-t-glow);
+  --wct-text: var(--wc-t-text);
+  --wct-text-strong: var(--wc-t-text-strong);
+  --wct-text-hi: var(--wc-t-text-hi);
+  --wct-text-soft: var(--wc-t-text-soft);
+  --wct-label: var(--wc-t-label);
+  --wct-muted: var(--wc-t-muted);
+  --wct-faint: var(--wc-t-faint);
+  --wct-link: var(--wc-t-link);
+  --wct-input: var(--wc-t-input);
+  --wct-chip: var(--wc-t-chip);
+  --wct-btn: var(--wc-t-btn);
+  --wct-btn-primary: var(--wc-t-btn-primary);
+  --wct-btn-hover: var(--wc-t-btn-hover);
+  --wct-btn-border: var(--wc-t-btn-border);
+  --wct-btn-primary-border: var(--wc-t-btn-primary-border);
+  --wct-btn-hover-border: var(--wc-t-btn-hover-border);
+  --wct-btn-text: var(--wc-t-btn-text);
+  --wct-shadow: var(--wc-t-shadow);
+  --wct-radius: var(--wc-t-radius, 0);
+  --wct-radius-sm: var(--wc-t-radius-sm, 2px);
+  --wct-heading-case: var(--wc-t-heading-case, none);
+  --wct-heading-spacing: var(--wc-t-heading-spacing, .04em);
+  --wct-brackets: var(--wc-t-brackets, none);
+  --wct-invert: var(--wc-t-invert, invert(1));
+  --wct-scheme: var(--wc-t-scheme, dark);
+  /* Every theme defines these; the fallbacks cover a palette that leaves one out. */
+  --wct-titlebar: var(--wc-t-titlebar, var(--wc-t-frame));
+  --wct-titlebar-text: var(--wc-t-titlebar-text, var(--wc-t-text-strong));
+  --wct-titlebar-soft: var(--wc-t-titlebar-soft, var(--wc-t-text-soft));
+  --wct-halo: var(--wc-t-halo, var(--wc-t-glow));
+  --wct-halo-window: var(--wc-t-halo-window, var(--wc-t-accent-hi));
+  --wct-edge: var(--wc-t-edge, #000);
+  --wct-drop: var(--wc-t-drop, rgba(0, 0, 0, .6));
+  --wct-btn-primary-text: var(--wc-t-btn-primary-text, var(--wc-t-text-strong));
+  --wct-btn-hover-text: var(--wc-t-btn-hover-text, var(--wc-t-text-strong));
+  --wct-row: color-mix(in srgb, var(--wct-glow) 5%, transparent);
+  /* In between soft and muted text: inactive tabs, hints, disabled buttons, add buttons */
+  --wct-dim: color-mix(in srgb, var(--wct-text-soft) 67%, var(--wct-muted));
+  /* The glow when it is the color of text on the window (section headers, legends, the active tab). The same
+     as the glow, except on themes whose glow is meant for dark parts only (Light Side, below). */
+  --wct-glow-text: var(--wct-glow);
+}
+
+/* =====================================================================
+   1. Color variables. Foundry's and SWADE's own styles read these, so most
+      controls (inputs, buttons, checkboxes, tabs) pick up the palette by themselves.
+   ===================================================================== */
+body.wct-on :is(.swade-official, .swade.sheet, .application.sheet.actor, .application.sheet.item, .app.sheet.actor, .app.sheet.item,
+                  .swade-item-sheet, .swade-app, .swade-application, .roll-dialog),
+body.wct-on.wct-all :is(.application, .app, #interface, #interface .themed, #context-menu, #tooltip, .locked-tooltip) {
+  color-scheme: var(--wct-scheme);
+  color: var(--wct-text);
+
+  /* Foundry's base light palette. Foundry sets the text color of every input, dropdown and button
+     from these (beige by default), on the element itself, so remapping them is what removes the beige. */
+  --color-light-1: var(--wct-text-strong);
+  --color-light-2: var(--wct-text-hi);
+  --color-light-3: var(--wct-text);
+  --color-light-4: var(--wct-text-soft);
+  --color-light-5: var(--wct-muted);
+  --color-light-6: var(--wct-faint);
+
+  /* Foundry core */
+  --background: var(--wct-frame);
+  --color-text-primary: var(--wct-text);
+  --color-text-secondary: var(--wct-text-soft);
+  --color-text-subtle: var(--wct-muted);
+  --color-text-emphatic: var(--wct-text-strong);
+  --color-text-dark-primary: var(--wct-text);
+  --color-text-dark-secondary: var(--wct-text-soft);
+  --color-text-light-highlight: var(--wct-text-strong);
+  --color-border: var(--wct-line);
+  --color-border-light-primary: var(--wct-line);
+  --color-border-light-tertiary: var(--wct-line-dim);
+  --color-border-light-2: var(--wct-line);
+  --color-border-dark: var(--wct-edge);
+  --color-fieldset-border: var(--wct-line-dim);
+  --color-form-label: var(--wct-label);
+  --color-form-hint: var(--wct-dim);
+  --color-underline-header: var(--wct-red);
+  --color-shadow-primary: var(--wct-glow);
+  --color-shadow-highlight: var(--wct-glow);
+  --color-warm-1: var(--wct-glow);
+  --color-warm-2: var(--wct-red-hi);
+  --color-warm-3: var(--wct-red);
+  --color-cool-4: color-mix(in srgb, var(--wct-red-hi) 10%, transparent);
+  --color-scrollbar: var(--wct-red);
+  --color-high-contrast: var(--wct-text-strong);
+  --color-tabs-border: var(--wct-line);
+  --input-background-color: var(--wct-input);
+  --input-border-color: var(--wct-line);
+  --input-text-color: var(--wct-text-hi);
+  --input-placeholder-color: var(--wct-faint);
+  --input-focus-outline-color: var(--wct-glow);
+  --button-background-color: var(--wct-chip);
+  --button-border-color: var(--wct-red);
+  --button-text-color: var(--wct-text-hi);
+  --button-hover-background-color: var(--wct-red-hi);
+  --button-hover-border-color: var(--wct-btn-hover-border);
+  --button-hover-text-color: var(--wct-text-strong);
+  --button-focus-outline-color: var(--wct-glow);
+  --checkbox-checked-color: var(--wct-red-hi);
+  --checkbox-background-color: var(--wct-input);
+  --checkbox-checkmark-color: var(--wct-text-strong);
+  --content-link-background: var(--wct-chip);
+  --content-link-border-color: var(--wct-line);
+  --content-link-text-color: var(--wct-label);
+
+  /* SWADE */
+  --swade-primary-color: var(--wct-glow-text);
+  --swade-background: var(--wct-bg);
+  --content-background-image: none;
+  --header-background-image: none;
+  --note-header-background-image: none;
+  --note-main-background-image: none;
+  --note-footer-background-image: none;
+  --section-header-color: var(--wct-glow-text);
+  --input-background: var(--wct-input);
+  --input-box-shadow: 0 0 8px color-mix(in srgb, var(--wct-halo) 55%, transparent);
+  --input-text-shadow: 0 0 10px color-mix(in srgb, var(--wct-halo) 80%, transparent);
+  --add-button-color: var(--wct-dim);
+  --card-button-background-color: var(--wct-chip);
+  --invert-if-dark: var(--wct-invert);
+  --tab-box-shadow-color-1: color-mix(in srgb, var(--wct-halo-window) 55%, transparent);
+  --tab-box-shadow-color-2: color-mix(in srgb, var(--wct-halo-window) 15%, transparent);
+  --tab-box-shadow-color-3: color-mix(in srgb, var(--wct-halo) 50%, transparent);
+  --tab-color-active: var(--wct-glow-text);
+  --tab-color-inactive: var(--wct-dim);
+  --item-unequipped-color: color-mix(in srgb, var(--wct-text) 30%, transparent);
+  --accent-color: var(--wct-red);
+  --accent-color-secondary: var(--wct-line);
+  --heading-color-dark: var(--wct-text-strong);
+  --font-color: var(--wct-text);
+  --critfail-color: #ff7a00;
+  --possible-critfail-color: #ffae5a;
+  --exploded-color: var(--wct-btn-primary-border);
+  --min-color: var(--wct-faint);
+}
+
+/* =====================================================================
+   2. Window frame: dark gradient, thin red line, red glow, square corners,
+      corner brackets in the content area. Only elements that are real windows
+      (they have a window header), so HUD pieces like the hotbar are left alone.
+   ===================================================================== */
+body.wct-on :is(.swade-official, .swade.sheet, .application.sheet.actor, .application.sheet.item, .app.sheet.actor, .app.sheet.item,
+                  .swade-item-sheet, .swade-app, .swade-application, .roll-dialog):has(> .window-header),
+body.wct-on.wct-all :is(.application, .app):has(> .window-header) {
+  background: var(--wct-bg);
+  border: 1px solid var(--wct-line);
+  border-radius: var(--wct-radius);
+  box-shadow: 0 0 0 1px var(--wct-edge) inset, 0 0 18px color-mix(in srgb, var(--wct-halo-window) 30%, transparent), 0 8px 24px var(--wct-drop);
+}
+
+body.wct-on :is(.swade-official, .swade.sheet, .application.sheet.actor, .application.sheet.item, .app.sheet.actor, .app.sheet.item,
+                  .swade-item-sheet, .swade-app, .swade-application, .roll-dialog) > .window-header,
+body.wct-on.wct-all :is(.application, .app) > .window-header {
+  background: var(--wct-titlebar);
+  border-bottom: 1px solid var(--wct-red);
+  border-radius: var(--wct-radius);
+  color: var(--wct-titlebar-text);
+}
+body.wct-on :is(.swade-official, .swade.sheet, .application.sheet.actor, .application.sheet.item, .app.sheet.actor, .app.sheet.item, .swade-item-sheet, .swade-app, .swade-application, .roll-dialog) > .window-header .window-title,
+body.wct-on.wct-all :is(.application, .app) > .window-header .window-title {
+  text-transform: var(--wct-heading-case);
+  letter-spacing: var(--wct-heading-spacing);
+  font-weight: 700;
+  color: var(--wct-titlebar-text);
+}
+body.wct-on :is(.swade-official, .swade.sheet, .application.sheet.actor, .application.sheet.item, .app.sheet.actor, .app.sheet.item, .swade-item-sheet, .swade-app, .swade-application, .roll-dialog) > .window-header :is(button, a),
+body.wct-on.wct-all :is(.application, .app) > .window-header :is(button, a) {
+  color: var(--wct-titlebar-soft);
+  background: transparent;
+}
+body.wct-on :is(.swade-official, .swade.sheet, .application.sheet.actor, .application.sheet.item, .app.sheet.actor, .app.sheet.item, .swade-item-sheet, .swade-app, .swade-application, .roll-dialog) > .window-header :is(button, a):hover,
+body.wct-on.wct-all :is(.application, .app) > .window-header :is(button, a):hover {
+  color: var(--wct-glow);
+  text-shadow: 0 0 8px color-mix(in srgb, var(--wct-halo) 70%, transparent);
+}
+
+/* Content area: transparent over the window gradient, with the corner brackets.
+   (A scrolling element's background stays put, so the brackets stay at the corners.) */
+body.wct-on :is(.swade-official, .swade.sheet, .application.sheet.actor, .application.sheet.item, .app.sheet.actor, .app.sheet.item,
+                  .swade-item-sheet, .swade-app, .swade-application, .roll-dialog) > .window-content,
+body.wct-on.wct-all :is(.application, .app) > .window-content {
+  background: var(--wct-brackets);
+  background-color: transparent;
+  color: var(--wct-text);
+}
+body.wct-on .swade-official > .window-content { box-shadow: inset 0 0 2rem 1rem color-mix(in srgb, var(--wct-edge) 35%, transparent); }
+
+/* =====================================================================
+   3. Controls shared by every themed window
+   ===================================================================== */
+/* Text color of form controls, set on the controls themselves (Foundry does the same, per theme),
+   so a window that is on Foundry's light theme still gets light text on the dark background. */
+body.wct-on :is(.swade-official, .swade.sheet, .application.sheet.actor, .application.sheet.item, .app.sheet.actor, .app.sheet.item, .swade-item-sheet, .swade-app, .swade-application, .roll-dialog) :is(input, select, textarea, code-mirror, formula-input),
+body.wct-on.wct-all :is(.application, .app, #interface) :is(input, select, textarea, code-mirror, formula-input) {
+  --input-text-color: var(--wct-text-hi);
+}
+body.wct-on :is(.swade-official, .swade.sheet, .application.sheet.actor, .application.sheet.item, .app.sheet.actor, .app.sheet.item, .swade-item-sheet, .swade-app, .swade-application, .roll-dialog) :is(input, select, textarea):is(:disabled, [readonly]),
+body.wct-on.wct-all :is(.application, .app, #interface) :is(input, select, textarea):is(:disabled, [readonly]) {
+  --input-text-color: var(--wct-text-soft);
+}
+/* Foundry gives read-only and disabled fields their own dark background, set on the field itself (--color-cool-5),
+   so the palette never reached them: on light themes they were near-black with dark text (the vehicle sheet's Parry
+   boxes; every field of an item opened from a compendium, or one a player may look at but not edit). They take the
+   theme's input color, like the read-only fields SWADE paints itself on the character and NPC sheets. */
+body.wct-on :is(.swade-official, .swade.sheet, .application.sheet.actor, .application.sheet.item, .app.sheet.actor, .app.sheet.item, .swade-item-sheet, .swade-app, .swade-application, .roll-dialog) :is(input[readonly], :is(input, select, textarea, code-mirror, formula-input, color-picker, file-picker, document-tags, string-tags):disabled, label.icon:has(> input:disabled), search:has(> input:disabled)),
+body.wct-on.wct-all :is(.application, .app, #interface) :is(input[readonly], :is(input, select, textarea, code-mirror, formula-input, color-picker, file-picker, document-tags, string-tags):disabled, label.icon:has(> input:disabled), search:has(> input:disabled)) {
+  --input-background-color: var(--wct-input);
+}
+body.wct-on :is(.swade-official, .swade.sheet, .application.sheet.actor, .application.sheet.item, .app.sheet.actor, .app.sheet.item, .swade-item-sheet, .swade-app, .swade-application, .roll-dialog) :is(input, select, textarea):focus,
+body.wct-on.wct-all :is(.application, .app, #interface) :is(input, select, textarea):focus {
+  --input-text-color: var(--wct-text-strong);
+}
+body.wct-on :is(.swade-official, .swade.sheet, .application.sheet.actor, .application.sheet.item, .app.sheet.actor, .app.sheet.item, .swade-item-sheet, .swade-app, .swade-application, .roll-dialog) :is(a.button, button, kbd),
+body.wct-on.wct-all :is(.application, .app) :is(a.button, button, kbd) {
+  --button-text-color: var(--wct-text-hi);
+}
+body.wct-on :is(.swade-official, .swade.sheet, .application.sheet.actor, .application.sheet.item, .app.sheet.actor, .app.sheet.item, .swade-item-sheet, .swade-app, .swade-application, .roll-dialog) :is(a.button, button):is(:disabled, [disabled]),
+body.wct-on.wct-all :is(.application, .app) :is(a.button, button):is(:disabled, [disabled]) {
+  --button-text-color: var(--wct-dim);
+}
+/* Button backgrounds. Foundry sets them on each button from its own dark colors (half-transparent --color-cool-5-50,
+   and solid --color-cool-5 when disabled), so the chip color in section 1 never reached them: on light themes plain
+   buttons (the NPC sheet's attribute dice, Game Settings' menu buttons) were murky grey under dark text, and disabled ones
+   near-black. Those two colors are remapped on the buttons themselves, so buttons Foundry draws in other colors
+   (transparent icon buttons, header controls, the sidebar's action buttons, .bright) keep them. Dark Side keeps
+   Foundry's dark buttons, as it keeps its dark controls. */
+body.wct-on:not(.wc-theme-darkside) :is(.swade-official, .swade.sheet, .application.sheet.actor, .application.sheet.item, .app.sheet.actor, .app.sheet.item, .swade-item-sheet, .swade-app, .swade-application, .roll-dialog) :is(a.button, button, kbd),
+body.wct-on.wct-all:not(.wc-theme-darkside) :is(.application, .app) :is(a.button, button, kbd) {
+  --color-cool-5-50: var(--wct-chip);
+}
+body.wct-on:not(.wc-theme-darkside) :is(.swade-official, .swade.sheet, .application.sheet.actor, .application.sheet.item, .app.sheet.actor, .app.sheet.item, .swade-item-sheet, .swade-app, .swade-application, .roll-dialog) :is(a.button, button, kbd)[disabled]:not(.bright),
+body.wct-on.wct-all:not(.wc-theme-darkside) :is(.application, .app) :is(a.button, button, kbd)[disabled]:not(.bright) {
+  --color-cool-5: color-mix(in srgb, var(--wct-chip) 50%, transparent);
+}
+body.wct-on :is(.swade-official, .swade.sheet, .application.sheet.actor, .application.sheet.item, .app.sheet.actor, .app.sheet.item, .swade-item-sheet, .swade-app, .swade-application, .roll-dialog) :is(input, select, textarea):focus,
+body.wct-on.wct-all :is(.application, .app) :is(input, select, textarea):focus {
+  border-color: var(--wct-glow);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--wct-halo) 45%, transparent);
+  outline: none;
+}
+body.wct-on :is(.swade-official, .swade.sheet, .application.sheet.actor, .application.sheet.item, .app.sheet.actor, .app.sheet.item, .swade-item-sheet, .swade-app, .swade-application, .roll-dialog) select option,
+body.wct-on.wct-all :is(.application, .app) select option {
+  background: var(--wct-input);
+  color: var(--wct-text-hi);
+}
+body.wct-on :is(.swade-official, .swade.sheet, .application.sheet.actor, .application.sheet.item, .app.sheet.actor, .app.sheet.item, .swade-item-sheet, .swade-app, .swade-application, .roll-dialog) ::placeholder,
+body.wct-on.wct-all :is(.application, .app) ::placeholder { color: var(--wct-faint); }
+body.wct-on :is(.swade-official, .swade.sheet, .application.sheet.actor, .application.sheet.item, .app.sheet.actor, .app.sheet.item, .swade-item-sheet, .swade-app, .swade-application, .roll-dialog) input[type=checkbox],
+body.wct-on.wct-all :is(.application, .app) input[type=checkbox] { accent-color: var(--wct-red-hi); }
+body.wct-on :is(.swade-official, .swade.sheet, .application.sheet.actor, .application.sheet.item, .app.sheet.actor, .app.sheet.item, .swade-item-sheet, .swade-app, .swade-application, .roll-dialog) :is(a.content-link, a.entity-link, a.inline-roll),
+body.wct-on.wct-all :is(.application, .app) :is(a.content-link, a.entity-link, a.inline-roll) {
+  color: var(--wct-link);
+}
+body.wct-on :is(.swade-official, .swade.sheet, .application.sheet.actor, .application.sheet.item, .app.sheet.actor, .app.sheet.item, .swade-item-sheet, .swade-app, .swade-application, .roll-dialog) fieldset,
+body.wct-on.wct-all :is(.application, .app) fieldset { border-color: var(--wct-line-dim); border-radius: var(--wct-radius); }
+body.wct-on :is(.swade-official, .swade.sheet, .application.sheet.actor, .application.sheet.item, .app.sheet.actor, .app.sheet.item, .swade-item-sheet, .swade-app, .swade-application, .roll-dialog) legend,
+body.wct-on.wct-all :is(.application, .app) legend {
+  color: var(--wct-glow-text); text-transform: var(--wct-heading-case); letter-spacing: .08em;
+}
+
+/* Dialog and form buttons (the row at the bottom of a window): dark red, the default one bright red.
+   Icon buttons inside sheets are left alone. */
+body.wct-on :is(.swade-official, .swade.sheet, .application.sheet.actor, .application.sheet.item, .app.sheet.actor, .app.sheet.item, .swade-item-sheet, .swade-app, .swade-application, .roll-dialog) :is(.form-footer, .dialog-buttons, .sheet-footer, footer) button,
+body.wct-on.wct-all :is(.application, .app) :is(.form-footer, .dialog-buttons, .sheet-footer, footer) button,
+body.wct-on.wct-all :is(.application, .app) button.dialog-button {
+  background: var(--wct-btn);
+  border: 1px solid var(--wct-red);
+  border-radius: var(--wct-radius-sm);
+  color: var(--wct-text-hi);
+  text-transform: var(--wct-heading-case);
+  letter-spacing: .05em;
+  font-weight: 700;
+  box-shadow: 0 0 8px color-mix(in srgb, var(--wct-halo-window) 25%, transparent);
+}
+body.wct-on :is(.swade-official, .swade.sheet, .application.sheet.actor, .application.sheet.item, .app.sheet.actor, .app.sheet.item, .swade-item-sheet, .swade-app, .swade-application, .roll-dialog) :is(.form-footer, .dialog-buttons, .sheet-footer, footer) button:is([autofocus], .default, [type=submit]),
+body.wct-on.wct-all :is(.application, .app) :is(.form-footer, .dialog-buttons, .sheet-footer, footer) button:is([autofocus], .default, [type=submit]),
+body.wct-on.wct-all :is(.application, .app) button.dialog-button.default {
+  background: var(--wct-btn-primary);
+  border-color: var(--wct-btn-primary-border);
+  color: var(--wct-btn-primary-text);
+}
+body.wct-on :is(.swade-official, .swade.sheet, .application.sheet.actor, .application.sheet.item, .app.sheet.actor, .app.sheet.item, .swade-item-sheet, .swade-app, .swade-application, .roll-dialog) :is(.form-footer, .dialog-buttons, .sheet-footer, footer) button:is(:hover, :focus-visible):not(:disabled),
+body.wct-on.wct-all :is(.application, .app) :is(.form-footer, .dialog-buttons, .sheet-footer, footer) button:is(:hover, :focus-visible):not(:disabled),
+body.wct-on.wct-all :is(.application, .app) button.dialog-button:is(:hover, :focus-visible) {
+  background: var(--wct-btn-hover);
+  border-color: var(--wct-btn-hover-border);
+  color: var(--wct-btn-hover-text);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--wct-halo) 55%, transparent);
+}
+
+/* Tabs: uppercase, the active tab glows red */
+body.wct-on :is(.swade-official, .swade.sheet, .application.sheet.actor, .application.sheet.item, .app.sheet.actor, .app.sheet.item, .swade-item-sheet, .swade-app, .swade-application) nav.tabs,
+body.wct-on.wct-all :is(.application, .app) nav.tabs { border-color: var(--wct-line); }
+body.wct-on :is(.swade-official, .swade.sheet, .application.sheet.actor, .application.sheet.item, .app.sheet.actor, .app.sheet.item, .swade-item-sheet, .swade-app, .swade-application) nav.tabs :is(.item, [data-action=tab]),
+body.wct-on.wct-all :is(.application, .app) nav.tabs :is(.item, [data-action=tab]) {
+  color: var(--wct-dim);
+  text-transform: var(--wct-heading-case);
+  letter-spacing: .06em;
+}
+body.wct-on :is(.swade-official, .swade.sheet, .application.sheet.actor, .application.sheet.item, .app.sheet.actor, .app.sheet.item, .swade-item-sheet, .swade-app, .swade-application) nav.tabs :is(.item, [data-action=tab]):hover,
+body.wct-on.wct-all :is(.application, .app) nav.tabs :is(.item, [data-action=tab]):hover { color: var(--wct-text-strong); }
+body.wct-on :is(.swade-official, .swade.sheet, .application.sheet.actor, .application.sheet.item, .app.sheet.actor, .app.sheet.item, .swade-item-sheet, .swade-app, .swade-application) nav.tabs :is(.item, [data-action=tab]).active,
+body.wct-on.wct-all :is(.application, .app) nav.tabs :is(.item, [data-action=tab]).active {
+  color: var(--wct-glow-text);
+  text-shadow: 0 0 8px color-mix(in srgb, var(--wct-halo) 60%, transparent);
+}
+
+/* Section headers ("Skills", "Gear", "Edges"...) */
+body.wct-on :is(.swade-official, .swade.sheet, .application.sheet.actor, .application.sheet.item, .app.sheet.actor, .app.sheet.item, .swade-item-sheet, .swade-app, .swade-application) .section-header {
+  color: var(--wct-glow-text);
+  text-transform: var(--wct-heading-case);
+  letter-spacing: .08em;
+  text-shadow: 0 0 8px color-mix(in srgb, var(--wct-halo) 45%, transparent);
+}
+body.wct-on :is(.swade-official, .swade.sheet, .application.sheet.actor, .application.sheet.item, .app.sheet.actor, .app.sheet.item, .swade-item-sheet, .swade-app, .swade-application) .section-header .controls {
+  text-transform: none; letter-spacing: 0; text-shadow: none; color: var(--wct-text-soft);
+}
+
+/* Scrollbars */
+body.wct-on :is(.swade-official, .swade.sheet, .application.sheet.actor, .application.sheet.item, .app.sheet.actor, .app.sheet.item, .swade-item-sheet, .swade-app, .swade-application),
+body.wct-on.wct-all :is(.application, .app, #sidebar) { scrollbar-color: var(--wct-red) transparent; }
+
+/* =====================================================================
+   4. Character sheet (SWADE's "official" sheet)
+   ===================================================================== */
+body.wct-on .swade-official .header { background-color: transparent; }
+body.wct-on .swade-official .charname {
+  color: var(--wct-text-strong);
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-shadow: 0 0 10px color-mix(in srgb, var(--wct-halo) 55%, transparent);
+}
+body.wct-on .swade-official .character-detail { border-bottom: 2px solid var(--wct-line); }
+body.wct-on .swade-official .character-detail :is(button, a) { color: var(--wct-label); }
+body.wct-on .swade-official .char-img-container img {
+  filter: drop-shadow(0 0 .4em color-mix(in srgb, var(--wct-halo-window) 45%, transparent)) drop-shadow(0.2em 0.4em 0.3em rgba(0, 0, 0, .7));
+}
+
+/* The skills "note card" and the other boxed panels: a dark panel with a red header bar */
+body.wct-on .swade-official .note-box {
+  background: color-mix(in srgb, var(--wct-red-hi) 8%, transparent);
+  border: 1px solid var(--wct-line-dim);
+  box-shadow: 0 0 0 1px var(--wct-edge) inset;
+}
+body.wct-on .swade-official .note-box .note-header {
+  background-color: var(--wct-frame);
+  border-bottom: 1px solid var(--wct-red);
+  color: var(--wct-text-strong);
+}
+body.wct-on .swade-official .note-box :is(.note-main, .note-footer) { background-color: transparent; }
+
+/* Wounds, fatigue, armor, parry: keep the art, add the red glow */
+body.wct-on .swade-official :is(.wounds, .fatigue) { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--wct-halo) 45%, transparent)); }
+body.wct-on .swade-official :is(.wounds, .fatigue) input { color: var(--wct-text-strong); text-shadow: 0 0 6px color-mix(in srgb, var(--wct-halo) 80%, transparent); }
+
+/* Checkboxes drawn by SWADE */
+body.wct-on :is(.swade, .swade-official) .checkmark { background-color: var(--wct-chip); box-shadow: 0 0 0 1px var(--wct-line) inset; }
+body.wct-on :is(.swade, .swade-official) .check-container:hover input ~ .checkmark { background-color: var(--wct-chip); box-shadow: 0 0 6px color-mix(in srgb, var(--wct-halo) 55%, transparent); }
+body.wct-on :is(.swade, .swade-official) .check-container input:checked ~ .checkmark { background-color: color-mix(in srgb, var(--wct-red) 45%, var(--wct-frame)); }
+body.wct-on :is(.swade, .swade-official) .check-container .checkmark::after { border-color: var(--wct-glow); }
+
+body.wct-on .swade-official #conviction .conviction-counter,
+body.wct-on .swade-official #conviction input[type] { background-color: var(--wct-chip); color: var(--wct-text-strong); }
+body.wct-on .swade-official :is(.additional-stats, .currency) select { border-bottom-color: var(--wct-line); }
+body.wct-on .swade-official :is(.additional-stats, .currency) select option { color: var(--wct-text-hi); }
+
+/* Lists: faint red striping instead of grey */
+body.wct-on .swade-official .inventory li.item:nth-child(even),
+body.wct-on .swade-official .charges-summary li:nth-child(even) { background: var(--wct-row); }
+body.wct-on .swade-official :is(.item-create, .add-effect):is(:hover, :focus) { color: var(--wct-glow-text); }
+body.wct-on .swade-official .about.active .editor { border-color: var(--wct-line); }
+body.wct-on .swade-official .about.active .advance-track .faded { color: var(--wct-faint); }
+
+/* Small buttons on gear and power cards */
+body.wct-on :is(.swade-official, .swade-app) :is(.card-button, .card-buttons button) {
+  background: var(--card-button-background-color);
+  border: 1px solid var(--wct-line);
+  border-radius: var(--wct-radius-sm);
+  color: var(--wct-label);
+}
+body.wct-on :is(.swade-official, .swade-app) :is(.card-button, .card-buttons button):hover {
+  border-color: var(--wct-glow);
+  color: var(--wct-text-strong);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--wct-halo) 45%, transparent);
+}
+
+/* =====================================================================
+   5. NPC sheet
+   ===================================================================== */
+body.wct-on .swade.sheet.actor.npc .sheet-body .header-field {
+  background: var(--wct-btn);
+  border: 1px solid var(--wct-red);
+  border-radius: var(--wct-radius);
+  color: var(--wct-text-strong);
+  text-transform: var(--wct-heading-case);
+  letter-spacing: .06em;
+}
+body.wct-on .swade.sheet.actor.npc .sheet-tabs .item {
+  background-color: var(--wct-chip);
+  border-color: var(--wct-line);
+  border-radius: var(--wct-radius-sm) var(--wct-radius-sm) 0 0;
+  color: var(--wct-text-soft);
+}
+body.wct-on .swade.sheet.actor.npc .sheet-tabs .item.active {
+  background: var(--wct-btn-primary);
+  color: var(--wct-btn-primary-text);
+}
+body.wct-on .swade.sheet.actor.npc .sheet-header .header-fields input { border-bottom-color: color-mix(in srgb, var(--wct-glow) 25%, transparent); }
+body.wct-on .swade.sheet.actor.npc .sheet-header .header-fields input:hover { background: color-mix(in srgb, var(--wct-glow) 8%, transparent); }
+body.wct-on .swade.sheet.actor.npc .sheet-body .editor { border-color: var(--wct-line); }
+body.wct-on .swade.sheet.actor.npc :is(.gear .gear-list .gear-card, .sheet-body .quickaccess-list .gear-list .gear-card) {
+  border-color: var(--wct-line);
+  border-radius: var(--wct-radius);
+}
+body.wct-on .swade.sheet.actor.npc :is(.gear .gear-list .gear-card, .sheet-body .quickaccess-list .gear-list .gear-card) .card-header {
+  background: color-mix(in srgb, var(--wct-red-hi) 18%, transparent);
+}
+body.wct-on .swade.sheet.actor.npc :is(.gear .gear-list .gear-card, .sheet-body .quickaccess-list .gear-list .gear-card) .card-content > div {
+  border-top-color: var(--wct-line-dim);
+  background: rgba(255, 255, 255, .03);
+}
+body.wct-on .swade.sheet.actor.npc .gear .gear-list .gear-card .chips .chip .chip-content {
+  background-color: var(--wct-chip);
+  color: var(--wct-label);
+  border-radius: var(--wct-radius-sm);
+}
+body.wct-on .swade.sheet.actor.npc .powers .arcane-tabs .arcane { background: var(--wct-red); border-color: var(--wct-edge); color: var(--wct-text-strong); }
+body.wct-on .swade.sheet.actor.npc .powers .arcane-tabs .arcane:is(:hover, :focus, .active) { background: var(--wct-chip); }
+body.wct-on .swade.sheet.actor.npc .powers .power-counter input { color: var(--wct-text-strong); background: color-mix(in srgb, var(--wct-glow) 15%, transparent); }
+body.wct-on .swade.sheet.actor.npc .powers .powers-list .power .card-header .item-controls .item-unequipped { color: color-mix(in srgb, var(--wct-text) 30%, transparent); }
+body.wct-on .swade.sheet.actor.npc .currency .roll { background: var(--wct-chip); border-color: var(--wct-line); }
+/* The icons on an NPC's gear cards (give, show in chat, edit, delete) sit in a 60 px column that holds three of them
+   only with SWADE's font, whose spaces are narrower. Modern's and Western's wider spaces pushed one more onto its own
+   row (the trash can under the others); 1 px less between the icons gives back SWADE's arrangement. */
+body.wct-on:is(.wc-theme-modern, .wc-theme-western) .swade.sheet.actor.npc .item-controls { word-spacing: -1px; }
+/* The Wild Card icon (beside a Wild Card NPC's name, and with "Whole interface" beside Wild Cards in the Actors
+   sidebar and compendium lists) is a picture in SWADE's fixed pale yellow, hard to see on the light themes. It takes the
+   theme's heading color instead: the picture is moved out of view and its shape, used as a mask, shows that color
+   through. Only SWADE's own icon (both of its files have the same shape); a custom icon is left as it is. */
+body.wct-on .swade.sheet.actor.npc img.wildcard-indicator:is([src$="systems/swade/assets/ui/wildcard.svg"], [src$="systems/swade/assets/ui/wildcard-dark.svg"]),
+body.wct-on.wct-all .directory-list .directory-item img.wildcard-icon {
+  object-position: -10000px 0;
+  background-color: var(--wct-glow-text);
+  -webkit-mask: url("../../../systems/swade/assets/ui/wildcard.svg") center / contain no-repeat;
+  mask: url("../../../systems/swade/assets/ui/wildcard.svg") center / contain no-repeat;
+}
+
+/* =====================================================================
+   6. Vehicle sheet
+   ===================================================================== */
+body.wct-on .application.sheet.swade.actor.vehicle [data-application-part=traits] .attributes .attribute {
+  border-bottom: 1px dashed var(--wct-red);
+  border-radius: var(--wct-radius);
+}
+body.wct-on .application.sheet.swade.actor.vehicle .attributes .attribute .die { filter: var(--wct-invert); }
+body.wct-on .application.sheet.swade.actor.vehicle [data-application-part=cargo] .item-list .item:not(.header):nth-child(even) {
+  background-color: var(--wct-row);
+}
+body.wct-on .application.sheet.swade.actor.vehicle [data-application-part=header] .name input {
+  color: var(--wct-text-strong);
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-shadow: 0 0 10px color-mix(in srgb, var(--wct-halo) 55%, transparent);
+}
+body.wct-on .application.sheet.swade.actor.vehicle [data-application-part=header] .vehicle-stats .label {
+  color: var(--wct-label);
+  text-transform: var(--wct-heading-case);
+  letter-spacing: .04em;
+  font-size: .85em;
+}
+body.wct-on .application.sheet.swade.actor.vehicle [data-application-part=header] .sheet-portrait {
+  filter: drop-shadow(0 0 .4em color-mix(in srgb, var(--wct-halo-window) 45%, transparent));
+}
+/* WildCard's crew bar, in case WildCard itself is on Default (none) */
+body.wct-on .wc-crewbar { background: var(--wct-panel); border-color: var(--wct-line); color: var(--wct-text); }
+
+/* Crew tab buttons (WildCard's Shoot buttons, SWADE's Maneuver Check, add/remove crew) and WildCard's crew bar:
+   the same dark-red gradient and bright-red hover as the Dark Side chat card buttons.
+   Long weapon names wrap onto a second line with room to breathe instead of being squeezed into a fixed height. */
+body.wct-on .application.sheet.swade.actor.vehicle :is([data-application-part=crew], .tab[data-tab=crew]) button,
+body.wct-on :is(.wc-shoot, .wc-crewbar) button {
+  background: var(--wct-btn);
+  border: 1px solid var(--wct-red);
+  border-radius: var(--wct-radius-sm);
+  color: var(--wct-text-hi);
+  font-weight: 700;
+  box-shadow: 0 0 8px color-mix(in srgb, var(--wct-halo-window) 25%, transparent);
+  text-shadow: none;
+  transition: background .12s, border-color .12s, box-shadow .12s;
+}
+body.wct-on .application.sheet.swade.actor.vehicle :is([data-application-part=crew], .tab[data-tab=crew]) :is(.wc-shoot button, button[data-action=maneuverCheck]),
+body.wct-on .wc-shoot button {
+  height: auto;
+  min-height: 32px;
+  padding: 6px 10px;
+  line-height: 1.25;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+  font-size: .92em;
+  letter-spacing: .02em;
+  text-transform: var(--wct-heading-case);
+}
+body.wct-on .application.sheet.swade.actor.vehicle :is([data-application-part=crew], .tab[data-tab=crew]) button:is(:hover, :focus-visible):not(:disabled),
+body.wct-on :is(.wc-shoot, .wc-crewbar) button:is(:hover, :focus-visible):not(:disabled) {
+  background: var(--wct-btn-hover);
+  border-color: var(--wct-btn-hover-border);
+  color: var(--wct-btn-hover-text);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--wct-halo) 55%, transparent);
+  outline: none;
+}
+
+/* =====================================================================
+   7. Item sheets and SWADE windows
+   ===================================================================== */
+body.wct-on .swade-item-sheet .header .add-button { color: var(--wct-dim); }
+body.wct-on .swade-item-sheet .item-img-container img { filter: drop-shadow(0 0 .4em color-mix(in srgb, var(--wct-halo-window) 45%, transparent)); }
+/* The fields under an item's name (Source; Quantity, Cost, Category) each get an underline from SWADE,
+   border-bottom: var(--input-border-line), which only shows here because this module gives Foundry's input border color
+   to the whole window (in SWADE's own look the variable is empty). Foundry's form-group margin set those fields 4 px
+   higher than the type label beside them, and their 32 px inputs hung below the line in the 28 px row. They now fill
+   their grid row, so the lines meet and the text sits above them. Widths and the flex layout stay SWADE's. */
+body.wct-on .swade-item-sheet .main-grid > .item-detail.form-group { margin: 0; align-self: stretch; }
+body.wct-on .swade-item-sheet .main-grid > .item-detail.form-group > label { line-height: normal; }
+body.wct-on .swade-item-sheet .main-grid > .item-detail.form-group > .form-fields { align-self: stretch; }
+body.wct-on .swade-item-sheet .main-grid > .item-detail.form-group :is(input, select) { height: 100%; }
+body.wct-on .swade-item-sheet .granted-items .granted-item .grant-name.missing { border-color: var(--wct-glow); background: color-mix(in srgb, var(--wct-glow) 8%, transparent); }
+body.wct-on .swade-app .tabs .item { box-shadow: 0 -4px 6px -3px color-mix(in srgb, var(--wct-halo-window) 55%, transparent), 0 -4px 6px -3px color-mix(in srgb, var(--wct-halo-window) 15%, transparent) inset; }
+body.wct-on .swade-app .tabs .active { box-shadow: 0 -6px 6px -1px color-mix(in srgb, var(--wct-halo) 50%, transparent); }
+body.wct-on .roll-dialog .presets .dropdown { background: var(--wct-frame); border: 1px solid var(--wct-line); }
+
+/* =====================================================================
+   8. Whole interface (only with "What to theme: Whole interface")
+   ===================================================================== */
+
+/* Sidebar */
+body.wct-on.wct-all #sidebar-content,
+body.wct-on.wct-all #sidebar .sidebar-tab {
+  background: var(--wct-bg);
+  color: var(--wct-text);
+}
+body.wct-on.wct-all #sidebar-content { border-left: 1px solid var(--wct-line); box-shadow: -4px 0 18px color-mix(in srgb, var(--wct-halo-window) 20%, transparent); }
+body.wct-on.wct-all #sidebar-tabs :is(button, a).active { color: var(--wct-glow); text-shadow: 0 0 8px color-mix(in srgb, var(--wct-halo) 70%, transparent); }
+body.wct-on.wct-all #sidebar .directory-item:hover { background: color-mix(in srgb, var(--wct-glow) 8%, transparent); }
+body.wct-on.wct-all #sidebar .directory-header input { background: var(--wct-input); border-color: var(--wct-line); color: var(--wct-text-hi); }
+/* Foundry draws some sidebar text over its own pictures and colors: folder names on each folder's color bar,
+   compendium names on their banner art, scene names on their thumbnails. Those keep light text with a dark shadow
+   whatever the theme (the theme's text color is dark on light themes, which made them unreadable). */
+body.wct-on.wct-all #sidebar .folder > .folder-header,
+body.wct-on.wct-all #sidebar .folder > .folder-header :is(.folder-name, i, button, a) { color: #f4f1ea; }
+body.wct-on.wct-all #sidebar .directory-item.compendium,
+body.wct-on.wct-all #sidebar .directory-item.compendium :is(.entry-name, strong, i, .compendium-footer, .source, .status-icons) { color: #f4f1ea; text-shadow: 0 0 4px #000, 0 1px 2px #000; }
+body.wct-on.wct-all #sidebar .directory-item.scene:has(> img.thumbnail) .entry-name { color: #f4f1ea; text-shadow: 0 0 4px #000, 0 1px 2px #000; }
+
+/* Chat log: the same dark frame WildCard's Dark Side theme gives its cards, for every message */
+/* The chat box: Foundry paints its editor container with a fixed dark color. */
+body.wct-on.wct-all #chat .chat-form :is(.editor-container, prose-mirror) { background: var(--wct-input); color: var(--wct-text-hi); }
+body.wct-on.wct-all .chat-message { background: var(--wct-frame); border: 1px solid var(--wct-line-dim); border-radius: var(--wct-radius); color: var(--wct-text); }
+body.wct-on.wct-all .chat-message :is(.message-header, .message-sender, .message-timestamp, .message-metadata a) { color: var(--wct-text-soft); }
+body.wct-on.wct-all .chat-message .message-content { background: transparent; }
+body.wct-on.wct-all .chat-message:not(:has(.wc-card)) .message-content :is(h1, h2, h3, h4, p, li, span, strong, em, div, label, td, th) { color: var(--wct-text); }
+body.wct-on.wct-all .chat-message:not(:has(.wc-card)) .message-content a { color: var(--wct-link); }
+body.wct-on.wct-all .chat-message .chat-card .card-header { border-color: var(--wct-line-dim); }
+body.wct-on.wct-all .swade.chat-card.item-card .card-header h3 { color: var(--wct-text-strong); text-transform: var(--wct-heading-case); letter-spacing: .06em; }
+body.wct-on.wct-all .swade-roll-message .roll-interaction button {
+  background: var(--wct-btn);
+  border: 1px solid var(--wct-red);
+  border-radius: var(--wct-radius-sm);
+  color: var(--wct-text-hi);
+}
+body.wct-on.wct-all .swade-roll-message .roll-interaction button:hover {
+  background: var(--wct-btn-hover);
+  border-color: var(--wct-btn-hover-border);
+  color: var(--wct-btn-hover-text);
+}
+body.wct-on.wct-all .swade-roll-message .critical-failure { background: rgba(255, 122, 0, .15); box-shadow: none; }
+/* Roll cards are styled in wildcard.css and themes.css (totals, reroll buttons, Light Side's dark readout), so there's nothing for them here. */
+body.wct-on.wct-all :is(#chat-message, .chat-form textarea) { background: var(--wct-input); color: var(--wct-text-hi); border-color: var(--wct-line); }
+
+/* Combat tracker */
+body.wct-on.wct-all .combat-sidebar.swade :is(li.combatant, li.combatant-group).active { background: color-mix(in srgb, var(--wct-glow) 12%, transparent); border-color: var(--wct-red); }
+body.wct-on.wct-all .combat-sidebar.swade :is(li.combatant, li.combatant-group).dropTarget { background-color: color-mix(in srgb, var(--wct-red) 45%, var(--wct-frame)); }
+body.wct-on.wct-all .combat-sidebar.swade .dramatic-task progress[value]::-webkit-progress-value { background-color: var(--wct-red-hi); }
+
+/* Players list, hotbar, scene controls, menus, tooltips */
+body.wct-on.wct-all #players { background: var(--wct-frame); border: 1px solid var(--wct-line); border-radius: var(--wct-radius); color: var(--wct-text); }
+body.wct-on.wct-all #hotbar .slot { border-color: var(--wct-line); background-color: color-mix(in srgb, var(--wct-frame) 85%, transparent); border-radius: var(--wct-radius); }
+body.wct-on.wct-all #hotbar .slot:hover { box-shadow: 0 0 10px color-mix(in srgb, var(--wct-halo) 55%, transparent); border-color: var(--wct-glow); }
+body.wct-on.wct-all #scene-controls :is(button, .control-tool).active { color: var(--wct-glow-text); border-color: var(--wct-glow); box-shadow: 0 0 10px color-mix(in srgb, var(--wct-halo) 45%, transparent); }
+body.wct-on.wct-all #context-menu { background: var(--wct-frame); border: 1px solid var(--wct-red); border-radius: var(--wct-radius); color: var(--wct-text); box-shadow: 0 0 14px color-mix(in srgb, var(--wct-halo-window) 35%, transparent); }
+body.wct-on.wct-all #context-menu li.context-item:hover { background: color-mix(in srgb, var(--wct-glow) 15%, transparent); color: var(--wct-text-strong); }
+body.wct-on.wct-all #tooltip, body.wct-on.wct-all .locked-tooltip {
+  background: var(--wct-frame);
+  border: 1px solid var(--wct-red);
+  border-radius: var(--wct-radius);
+  color: var(--wct-text);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--wct-halo-window) 35%, transparent);
+}
+
+/* =====================================================================
+   Fonts. Only themes that bring their own fonts (WildCard puts wc-fonts on <body> for them);
+   Dark Side keeps the game's font. Body text takes the theme's text font; titles, names, section headers,
+   tabs and legends take its heading font.
+   ===================================================================== */
+body.wct-on.wc-fonts :is(.swade-official, .swade.sheet, .application.sheet.actor, .application.sheet.item, .app.sheet.actor, .app.sheet.item,
+                  .swade-item-sheet, .swade-app, .swade-application, .roll-dialog),
+body.wct-on.wct-all.wc-fonts :is(.application, .app, #interface) {
+  font-family: var(--wc-t-font-body);
+}
+body.wct-on.wc-fonts :is(.swade-official, .swade.sheet, .application.sheet.actor, .application.sheet.item, .app.sheet.actor, .app.sheet.item,
+                  .swade-item-sheet, .swade-app, .swade-application, .roll-dialog) :is(.window-title, .charname, .section-header, nav.tabs :is(.item, [data-action=tab]), legend, h1, h2, h3, h4),
+body.wct-on.wct-all.wc-fonts :is(.application, .app) :is(.window-title, nav.tabs :is(.item, [data-action=tab]), legend, h1, h2, h3, h4),
+body.wct-on.wct-all.wc-fonts .swade.chat-card.item-card .card-header h3 {
+  font-family: var(--wc-t-font-head);
+  font-weight: var(--wc-t-head-weight, 700);
+  font-synthesis: none;
+}
+/* Header buttons that are themselves the icon (Close, Toggle Controls on SWADE's smaller windows) inherit the
+   theme's text font, which has no icons, so they showed empty boxes. Give the icon glyph back its icon font; the
+   button's own text (such as "Tweaks") keeps the theme's font. */
+body.wct-on.wc-fonts :is(button, a).icon[class*="fa-"]::before { font-family: var(--font-awesome); }
+
+/* =====================================================================
+   Theme touches the palette can't express: the window header of each genre theme, matching WildCard's dialogs.
+
+   Every per-theme window rule in this file (headers, frames, tabs) names the themed windows the same two ways
+   as section 2: the sheets and SWADE windows always, every other window only with "Whole interface" (body.wct-all).
+   So with "Sheets and SWADE windows" they leave other windows alone, and on the sheets they win over the plain frame.
+   The second selector uses :where() to keep its weight low, so WildCard's own dialogs keep their look.
+   ===================================================================== */
+body.wct-on.wc-theme-scifi :is(.swade-official, .swade.sheet, .application.sheet.actor, .application.sheet.item, .app.sheet.actor, .app.sheet.item, .swade-item-sheet, .swade-app, .swade-application, .roll-dialog) > .window-header,
+body.wct-on.wct-all.wc-theme-scifi :where(.application, .app) > .window-header { box-shadow: inset 0 -1px 0 #2bb3e6; }
+body.wct-on.wc-theme-cyberpunk :is(.swade-official, .swade.sheet, .application.sheet.actor, .application.sheet.item, .app.sheet.actor, .app.sheet.item, .swade-item-sheet, .swade-app, .swade-application, .roll-dialog) > .window-header,
+body.wct-on.wct-all.wc-theme-cyberpunk :where(.application, .app) > .window-header { border-bottom: 0; }
+body.wct-on.wc-theme-western :is(.swade-official, .swade.sheet, .application.sheet.actor, .application.sheet.item, .app.sheet.actor, .app.sheet.item, .swade-item-sheet, .swade-app, .swade-application, .roll-dialog) > .window-header,
+body.wct-on.wct-all.wc-theme-western :where(.application, .app) > .window-header { border-bottom: 0; outline: 1px dashed rgba(226, 183, 109, .55); outline-offset: -5px; }
+body.wct-on.wc-theme-modern :is(.swade-official, .swade.sheet, .application.sheet.actor, .application.sheet.item, .app.sheet.actor, .app.sheet.item, .swade-item-sheet, .swade-app, .swade-application, .roll-dialog) > .window-header,
+body.wct-on.wct-all.wc-theme-modern :where(.application, .app) > .window-header { border-bottom: 0; }
+body.wct-on.wc-theme-modern :is(.swade-official, .swade.sheet, .application.sheet.actor, .application.sheet.item, .app.sheet.actor, .app.sheet.item, .swade-item-sheet, .swade-app, .swade-application, .roll-dialog) > .window-header .window-title::before,
+body.wct-on.wct-all.wc-theme-modern :where(.application, .app) > .window-header .window-title::before { content: ""; display: inline-block; width: 8px; height: 8px; background: #ff5a1f; margin-right: 9px; vertical-align: 1px; }
+
+
+/* Foundry's round-cornered UI controls (sidebar tabs, scene controls, hotbar and chat buttons) on the genre themes.
+   Foundry paints them in its own dark colors; these follow the palette. Dark Side keeps Foundry's dark controls. */
+body.wct-on.wct-all:not(.wc-theme-darkside) :is(.ui-control, .placeable-hud) {
+  --control-bg-color: color-mix(in srgb, var(--wct-frame) 88%, transparent);
+  --control-border-color: var(--wct-line-dim);
+  --control-icon-color: var(--wct-text-soft);
+  --control-hover-bg-color: var(--wct-chip);
+  --control-hover-border-color: var(--wct-red-hi);
+  --control-hover-icon-color: var(--wct-text-strong);
+  --control-active-bg-color: var(--wct-chip);
+  --control-active-border-color: var(--wct-red-hi);
+  --control-active-icon-color: var(--wct-red-hi);
+  --control-button-border-color: var(--wct-line);
+  --control-button-hover-bg-color: var(--wct-chip);
+  --control-button-hover-border-color: var(--wct-red-hi);
+  --toggle-bg-color: color-mix(in srgb, var(--wct-frame) 88%, transparent);
+  --toggle-border-color: var(--wct-line-dim);
+  --toggle-active-bg-color: var(--wct-chip);
+  --toggle-active-border-color: var(--wct-red-hi);
+}
+body.wct-on.wct-all:not(.wc-theme-darkside) #sidebar-tabs :is(button, a).active,
+body.wct-on.wct-all:not(.wc-theme-darkside) #sidebar-tabs :is(button, a)[aria-pressed=true] { color: var(--wct-red-hi); }
+
+/* Display fonts run wider than the game's font: tighter letter spacing on sheet headers and tabs so
+   "Quick Access  + Add" and the tab rows still fit. Orbitron (Sci-Fi) is too wide for them, so there they use the
+   theme's text font (Exo 2) in capitals; titles and the character name keep Orbitron. */
+body.wct-on.wc-fonts :is(.swade-official, .swade.sheet) :is(.section-header, nav.tabs :is(.item, [data-action=tab])) { letter-spacing: .02em; }
+body.wct-on.wc-theme-scifi.wc-theme-scifi.wc-theme-scifi :is(.swade-official, .swade.sheet) :is(.section-header, nav.tabs :is(.item, [data-action=tab])) { font-family: var(--wc-t-font-body); font-weight: 700; letter-spacing: .08em; }
+/* An item sheet's tab row is narrow, and SWADE gives every tab the same share of it, so a long label in a wide
+   font took more than its share and ran into the next one ("DescriptionProperties" on Sci-Fi and Western, nearly so on
+   Heroic Fantasy, Cyberpunk and Modern). Each tab is now as wide as its label and the room left over goes between them.
+   With five tabs (consumables add Charges) the four widest fonts still didn't fit (the labels ran together, or
+   "Effects" wrapped onto a second row), so there the labels are a little smaller. */
+body.wct-on.wc-fonts .swade-item-sheet nav.tabs { flex-wrap: nowrap; justify-content: space-evenly; }
+body.wct-on.wc-fonts .swade-item-sheet nav.tabs > :is(.item, [data-action=tab]) { flex: 0 1 auto; white-space: nowrap; }
+body.wct-on:is(.wc-theme-scifi, .wc-theme-western, .wc-theme-heroic, .wc-theme-cyberpunk) .swade-item-sheet nav.tabs:has(> :nth-child(5)) > :is(.item, [data-action=tab]) { font-size: 12px; letter-spacing: 0; }
+/* The character sheet's seven tabs wrapped onto a second row at the sheet's normal width, leaving "About" (or
+   "Actions" and "About") alone underneath, on Dark Side, Horror, Modern, Cyberpunk, Sci-Fi and Western: the themes'
+   capitals, letter spacing and wider fonts made the labels longer than the row (SWADE's own tabs just fit). The tabs
+   take less padding (the row's spare room still goes into them), and the four widest fonts are set smaller, as
+   Heroic Fantasy's already were. This also covers the About tab's own Advances / Background / Notes tabs. */
+body.wct-on .swade-official nav.sheet-tabs > :is(.item, [data-action=tab]) { padding-left: 6px; padding-right: 6px; }
+body.wct-on.wc-theme-modern .swade-official nav.sheet-tabs > :is(.item, [data-action=tab]) { font-size: 20px; }
+body.wct-on.wc-theme-cyberpunk .swade-official nav.sheet-tabs > :is(.item, [data-action=tab]) { font-size: 18px; }
+body.wct-on.wc-theme-scifi .swade-official nav.sheet-tabs > :is(.item, [data-action=tab]) { font-size: 17px; }
+body.wct-on.wc-theme-western .swade-official nav.sheet-tabs > :is(.item, [data-action=tab]) { font-size: 16px; }
+
+/* =====================================================================
+   Dice Tray module (dice-calculator): the row of dice under the chat box. It paints its buttons and input in
+   Foundry's fixed dark color with black borders; here they follow the theme (every theme, Dark Side included).
+   ===================================================================== */
+body.wct-on.wct-all .dice-tray :is(button.dice-tray__button, button.dice-tray__ad, button.dice-tray__roll, input.dice-tray__input) {
+  background: var(--wct-chip);
+  border: 1px solid var(--wct-line);
+  border-radius: var(--wct-radius-sm);
+  color: var(--wct-text-hi);
+  box-shadow: none;
+}
+body.wct-on.wct-all .dice-tray .dice { background-color: var(--wct-text-hi); }
+body.wct-on.wct-all .dice-tray :is(button.dice-tray__button, button.dice-tray__ad):is(:hover, :focus-visible) {
+  background: var(--wct-btn-hover);
+  border-color: var(--wct-btn-hover-border);
+  color: var(--wct-btn-hover-text);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--wct-halo) 45%, transparent);
+}
+body.wct-on.wct-all .dice-tray :is(button.dice-tray__button, button.dice-tray__ad):is(:hover, :focus-visible) .dice { background-color: var(--wct-btn-hover-text); }
+body.wct-on.wct-all .dice-tray button.dice-tray__roll {
+  background: var(--wct-btn-primary);
+  border-color: var(--wct-btn-primary-border);
+  color: var(--wct-btn-primary-text);
+}
+body.wct-on.wct-all .dice-tray button.dice-tray__roll:is(:hover, :focus-visible) { background: var(--wct-btn-hover); border-color: var(--wct-btn-hover-border); color: var(--wct-btn-hover-text); }
+body.wct-on.wct-all .dice-tray input.dice-tray__input { background: var(--wct-input); font-family: var(--wc-t-font-num, inherit); }
+body.wct-on.wct-all .dice-tray input.dice-tray__input:focus { border-color: var(--wct-glow); outline: none; }
+body.wct-on.wct-all .dice-tray .dice-tray__flag { background: var(--wct-red-hi); color: var(--wct-btn-primary-text); border-color: var(--wct-frame); }
+body.wct-on.wct-all .dice-tray button.dice-tray__ad.active { background: var(--wct-red-hi); color: var(--wct-btn-primary-text); border-color: var(--wct-red-hi); }
+
+/* =====================================================================
+   Modern: depth on the character sheet. A cool grey ground with raised off-white cards (attributes, derived
+   stats, skills, quick access, the counters), charcoal header bands on the boxes, and tabs like a segmented control.
+   ===================================================================== */
+/* The grey ground under the cards (the window rule above is more specific, hence the repeated class). */
+body.wct-on.wc-theme-modern.wc-theme-modern .swade-official.swade-official.swade-official:has(> .window-header) { background: #c3c9d1; }
+body.wct-on.wc-theme-modern .swade-official :is(span.attributes, .note-box, .fatigue-wrapper, .wounds-wrapper, .bennies, .status) {
+  background: #e3e6ea;
+  border: 1px solid #b4bbc5;
+  border-radius: 8px;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 4px 12px rgba(16, 24, 40, .07);
+}
+body.wct-on.wc-theme-modern .swade-official .note-box { overflow: hidden; min-height: max-content; }
+body.wct-on.wc-theme-modern .swade-official :is(.fatigue-wrapper, .wounds-wrapper, .bennies, .status) { padding: 4px 6px; }
+/* Modern's wider font cut the status names short ("Distract…", "Vulnerab…") with that padding. */
+body.wct-on.wc-theme-modern .swade-official .status { padding-left: 3px; padding-right: 3px; }
+/* Attributes and Derived Stats: a short orange underline under the title. */
+body.wct-on.wc-theme-modern .swade-official span.attributes > .section-header {
+  padding-bottom: 5px; margin-bottom: 4px;
+  background: linear-gradient(#ff5a1f, #ff5a1f) 50% 100% / 34px 2px no-repeat, linear-gradient(#cdd2d9, #cdd2d9) 50% 100% / 100% 1px no-repeat;
+}
+/* Skills and Quick Access: a thin orange strip on top of the card, and the title row as a charcoal band. */
+body.wct-on.wc-theme-modern .swade-official .note-box > .note-header { background: #ff5a1f; height: 4px; min-height: 0; padding: 0; flex: 0 0 4px; overflow: hidden; }
+body.wct-on.wc-theme-modern .swade-official .note-box > .note-main > .section-header { background: #22262d; border-radius: 5px; margin: 4px 6px 6px; width: auto; align-self: stretch; box-sizing: border-box; padding: 2px 10px; }
+body.wct-on.wc-theme-modern .swade-official .note-box > .note-main > .section-header :is(*, a, button, i), body.wct-on.wc-theme-modern .swade-official .note-box > .note-main > .section-header { color: #f2f3f5; text-shadow: none; }
+body.wct-on.wc-theme-modern .swade-official .note-box > .note-main > .section-header :is(a, button):hover { color: #ff8a5b; }
+body.wct-on.wc-theme-modern .swade-official .note-box li.item:nth-child(even) { background: #d8dce1; }
+body.wct-on.wc-theme-modern .swade-official .note-box li.item:hover { background: #f3ded4; }
+body.wct-on.wc-theme-modern .swade-official nav.sheet-tabs { background: #c3c9d1; border-radius: 8px; padding: 3px; gap: 3px; box-shadow: inset 0 1px 2px rgba(16, 24, 40, .10); }
+body.wct-on.wc-theme-modern .swade-official nav.sheet-tabs :is(.item, [data-action=tab]) { border-radius: 6px; text-shadow: none; }
+body.wct-on.wc-theme-modern .swade-official nav.sheet-tabs :is(.item, [data-action=tab]).active { background: #e8ebee; color: #0b0d10; box-shadow: 0 1px 3px rgba(16, 24, 40, .16); }
+body.wct-on.wc-theme-modern .swade-official header.header { border-bottom: 1px solid #bcc2cb; box-shadow: 0 1px 0 #e3e6ea; }
+body.wct-on.wc-theme-modern .swade-official .char-img-container img { filter: drop-shadow(0 4px 8px rgba(16, 24, 40, .18)); }
+body.wct-on.wc-theme-modern .swade-official section.inventory > header.header { background: #22262d; color: #f2f3f5; border-radius: 6px 6px 0 0; border-bottom: 2px solid #ff5a1f; }
+body.wct-on.wc-theme-modern .swade-official section.inventory > header.header * { color: #f2f3f5; }
+body.wct-on.wc-theme-modern .swade-official section.inventory > ul { background: #e3e6ea; border: 1px solid #bcc2cb; border-top: 0; border-radius: 0 0 6px 6px; box-shadow: 0 2px 8px rgba(16, 24, 40, .06); margin-bottom: 10px; }
+
+/* Dark Fantasy and Supers: window headers to match WildCard's dialogs. */
+body.wct-on.wc-theme-darkfantasy :is(.swade-official, .swade.sheet, .application.sheet.actor, .application.sheet.item, .app.sheet.actor, .app.sheet.item, .swade-item-sheet, .swade-app, .swade-application, .roll-dialog) > .window-header,
+body.wct-on.wct-all.wc-theme-darkfantasy :where(.application, .app) > .window-header { border-bottom: 1px solid #6e5f38; box-shadow: 0 1px 0 #050505; }
+body.wct-on.wc-theme-darkfantasy :is(.swade-official, .swade.sheet, .application.sheet.actor, .application.sheet.item, .app.sheet.actor, .app.sheet.item, .swade-item-sheet, .swade-app, .swade-application, .roll-dialog):has(> .window-header),
+body.wct-on.wct-all.wc-theme-darkfantasy :where(.application, .app):has(> .window-header) { border: 2px solid #050505; box-shadow: 0 0 0 1px #4f4c3a, 0 18px 40px rgba(0, 0, 0, .75); }
+body.wct-on.wc-theme-supers :is(.swade-official, .swade.sheet, .application.sheet.actor, .application.sheet.item, .app.sheet.actor, .app.sheet.item, .swade-item-sheet, .swade-app, .swade-application, .roll-dialog) > .window-header,
+body.wct-on.wct-all.wc-theme-supers :where(.application, .app) > .window-header { border-bottom: 2px solid #1b2130; }
+body.wct-on.wc-theme-supers :is(.swade-official, .swade.sheet, .application.sheet.actor, .application.sheet.item, .app.sheet.actor, .app.sheet.item, .swade-item-sheet, .swade-app, .swade-application, .roll-dialog):has(> .window-header),
+body.wct-on.wct-all.wc-theme-supers :where(.application, .app):has(> .window-header) { border: 2px solid #1b2130; box-shadow: 5px 5px 0 rgba(10, 14, 22, .55); }
+body.wct-on.wc-theme-supers .swade-official .charname { letter-spacing: .06em; }
+/* Supers' glow is the ink color, so the active tab needs its own mark: brick red with an ink underline.
+   Both selectors use :where() so the character sheet's raised tab (further down) still wins. Not on the NPC sheet,
+   whose active tab is already filled with the brick-red button color (the brick label on it couldn't be seen). */
+body.wct-on.wc-theme-supers :where(:is(.swade-official, .swade.sheet, .application.sheet.actor, .application.sheet.item, .app.sheet.actor, .app.sheet.item, .swade-item-sheet, .swade-app, .swade-application):not(.npc)) nav.tabs :is(.item, [data-action=tab]).active,
+body.wct-on.wct-all.wc-theme-supers :where(:is(.application, .app):not(.npc)) nav.tabs :is(.item, [data-action=tab]).active { color: #9e2f2a; box-shadow: inset 0 -3px 0 #1b2130; }
+body.wct-on.wc-theme-supers :where(:is(.swade-official, .swade.sheet, .application.sheet.actor, .application.sheet.item, .app.sheet.actor, .app.sheet.item, .swade-item-sheet, .swade-app, .swade-application):not(.npc)) nav.tabs :is(.item, [data-action=tab]).active *,
+body.wct-on.wct-all.wc-theme-supers :where(:is(.application, .app):not(.npc)) nav.tabs :is(.item, [data-action=tab]).active * { color: #9e2f2a; }
+
+/* =====================================================================
+   Supers: depth on the character sheet. A darker halftone page with the boxes as comic panels (ink
+   outline, short hard shadow), navy caption bands for the box titles, a brick underline under section titles,
+   and the active tab as a raised panel tab.
+   ===================================================================== */
+body.wct-on.wc-theme-supers.wc-theme-supers .swade-official.swade-official.swade-official:has(> .window-header) {
+  background: radial-gradient(circle, rgba(20, 28, 44, .09) 1px, transparent 1.4px) 0 0 / 6px 6px, #c9c3b5;
+}
+/* The ink outline is an inner shadow, not a border, so the panels take no width from SWADE's tight layout. */
+body.wct-on.wc-theme-supers .swade-official :is(span.attributes, .note-box, .fatigue-wrapper, .wounds-wrapper, .bennies, .status) {
+  background: #ebe8e0; border-radius: 2px; box-shadow: inset 0 0 0 2px #1b2130, 3px 3px 0 rgba(10, 14, 22, .8);
+}
+body.wct-on.wc-theme-supers .swade-official .note-box { overflow: hidden; min-height: max-content; border: 0; }
+body.wct-on.wc-theme-supers .swade-official span.attributes > .section-header {
+  padding-bottom: 5px; margin-bottom: 4px;
+  background: linear-gradient(#9e2f2a, #9e2f2a) 50% 100% / 40px 3px no-repeat, linear-gradient(#a9a597, #a9a597) 50% calc(100% - 1px) / 100% 1px no-repeat;
+}
+body.wct-on.wc-theme-supers .swade-official .note-box > .note-header { background: #9e2f2a; height: 4px; min-height: 0; padding: 0; flex: 0 0 4px; overflow: hidden; }
+body.wct-on.wc-theme-supers .swade-official .note-box > .note-main > .section-header {
+  background: radial-gradient(circle, rgba(255, 255, 255, .10) 1.2px, transparent 1.6px) 0 0 / 6px 6px, #2c4a7a;
+  border: 1.5px solid #1b2130; border-radius: 1px; margin: 4px 6px 6px; width: auto; align-self: stretch; box-sizing: border-box; padding: 2px 10px;
+  box-shadow: 2px 2px 0 rgba(10, 14, 22, .7);
+}
+body.wct-on.wc-theme-supers .swade-official .note-box > .note-main > .section-header :is(*, a, button, i), body.wct-on.wc-theme-supers .swade-official .note-box > .note-main > .section-header { color: #f4efe4; text-shadow: none; }
+body.wct-on.wc-theme-supers .swade-official .note-box > .note-main > .section-header :is(a, button):hover { color: #e8c770; }
+body.wct-on.wc-theme-supers .swade-official .note-box li.item { border-bottom: 1px solid #c9c3b5; }
+body.wct-on.wc-theme-supers .swade-official .note-box li.item:nth-child(even) { background: rgba(27, 33, 48, .05); }
+body.wct-on.wc-theme-supers .swade-official .note-box li.item:hover { background: rgba(217, 180, 90, .28); }
+body.wct-on.wc-theme-supers .swade-official nav.sheet-tabs :is(.item, [data-action=tab]) { border: 1.5px solid transparent; border-radius: 2px 2px 0 0; text-shadow: none; }
+body.wct-on.wc-theme-supers .swade-official nav.sheet-tabs :is(.item, [data-action=tab]).active { background: #ebe8e0; border-color: #1b2130; box-shadow: 2px 2px 0 rgba(10, 14, 22, .75); }
+body.wct-on.wc-theme-supers .swade-official header.header { border-bottom: 3px solid #1b2130; box-shadow: 0 3px 0 #9e2f2a; margin-bottom: 3px; }
+body.wct-on.wc-theme-supers .swade-official .charname { text-shadow: 2px 2px 0 rgba(27, 33, 48, .18); }
+body.wct-on.wc-theme-supers .swade-official .char-img-container img { filter: drop-shadow(3px 3px 0 rgba(10, 14, 22, .55)); }
+body.wct-on.wc-theme-supers .swade-official section.inventory > header.header {
+  background: radial-gradient(circle, rgba(255, 255, 255, .10) 1.2px, transparent 1.6px) 0 0 / 6px 6px, #2c4a7a;
+  color: #f4efe4; border: 2px solid #1b2130; border-bottom-width: 2px; box-shadow: none; margin-bottom: 0;
+}
+body.wct-on.wc-theme-supers .swade-official section.inventory > header.header * { color: #f4efe4; }
+body.wct-on.wc-theme-supers .swade-official section.inventory > ul { background: #ebe8e0; border: 2px solid #1b2130; border-top: 0; box-shadow: 3px 3px 0 rgba(10, 14, 22, .8); margin-bottom: 12px; }
+
+/* Barlow runs a little wider than SWADE's font: the attribute row is set a touch smaller so Vigor stays inside its panel. */
+body.wct-on.wc-theme-supers .swade-official span.attributes .attribute-list { font-size: .9em; padding: 0 4px; box-sizing: border-box; }
+
+/* =====================================================================
+   Heroic Fantasy: window headers in tooled leather, and depth on the character sheet. Vellum boxes framed in
+   a gold double rule, leather banner headers trimmed in gold, a gold rule with a green jewel under section titles.
+   ===================================================================== */
+body.wct-on.wc-theme-heroic :is(.swade-official, .swade.sheet, .application.sheet.actor, .application.sheet.item, .app.sheet.actor, .app.sheet.item, .swade-item-sheet, .swade-app, .swade-application, .roll-dialog) > .window-header,
+body.wct-on.wct-all.wc-theme-heroic :where(.application, .app) > .window-header { border-bottom: 2px solid #c9a14a; box-shadow: inset 0 0 0 3px #3a2214, inset 0 0 0 4px rgba(232, 200, 112, .30); }
+body.wct-on.wc-theme-heroic :is(.swade-official, .swade.sheet, .application.sheet.actor, .application.sheet.item, .app.sheet.actor, .app.sheet.item, .swade-item-sheet, .swade-app, .swade-application, .roll-dialog):has(> .window-header),
+body.wct-on.wct-all.wc-theme-heroic :where(.application, .app):has(> .window-header) { border: 1px solid #160a03; box-shadow: 0 0 0 2px #6e4e24, 0 0 0 3px #1a0d05, 0 16px 36px rgba(30, 14, 4, .5); }
+body.wct-on.wc-theme-heroic .swade-official .charname { color: #7a1a0e; }
+body.wct-on.wc-theme-heroic .swade-official :is(.note-box, span.attributes, .fatigue-wrapper, .wounds-wrapper, .bennies, .status) {
+  background: radial-gradient(ellipse at 20% 0%, rgba(255, 251, 238, .8), transparent 60%), #f3e7cb;
+  border: 1px solid #a8844a; border-radius: 3px;
+  box-shadow: inset 0 0 0 2px #f6ecd2, inset 0 0 0 3px rgba(201, 161, 74, .55), 0 3px 8px rgba(60, 30, 8, .18);
+}
+body.wct-on.wc-theme-heroic .swade-official .note-box { overflow: hidden; min-height: max-content; }
+body.wct-on.wc-theme-heroic .swade-official :is(.fatigue-wrapper, .wounds-wrapper, .bennies, .status) { padding: 4px 6px; }
+body.wct-on.wc-theme-heroic .swade-official .note-box > .note-header { background: linear-gradient(180deg, #e8c870, #a8844a); height: 4px; min-height: 0; padding: 0; flex: 0 0 4px; overflow: hidden; }
+body.wct-on.wc-theme-heroic .swade-official .note-box > .note-main > .section-header {
+  background: linear-gradient(180deg, #52301b, #2e190d); border: 1px solid #c9a14a; border-radius: 2px; margin: 4px 6px 6px; width: auto; align-self: stretch; box-sizing: border-box; padding: 2px 10px;
+  box-shadow: inset 0 0 0 1px rgba(232, 200, 112, .35), 0 2px 4px rgba(30, 14, 4, .3);
+}
+body.wct-on.wc-theme-heroic .swade-official .note-box > .note-main > .section-header :is(*, a, button, i), body.wct-on.wc-theme-heroic .swade-official .note-box > .note-main > .section-header { color: #e8c870; text-shadow: 0 1px 0 rgba(0, 0, 0, .4); }
+body.wct-on.wc-theme-heroic .swade-official .note-box > .note-main > .section-header :is(a, button):hover { color: #fff5de; }
+body.wct-on.wc-theme-heroic .swade-official span.attributes > .section-header {
+  color: #7a1a0e; padding-bottom: 7px; margin-bottom: 4px;
+  background:
+    linear-gradient(45deg, #2f5a3a 50%, transparent 50%) 50% 100% / 8px 8px no-repeat,
+    linear-gradient(-135deg, #2f5a3a 50%, transparent 50%) 50% 100% / 8px 8px no-repeat,
+    linear-gradient(90deg, transparent, #c9a14a 20%, #c9a14a 80%, transparent) 50% calc(100% - 2px) / 100% 1px no-repeat,
+    linear-gradient(90deg, transparent, #c9a14a 20%, #c9a14a 80%, transparent) 50% calc(100% - 5px) / 100% 1px no-repeat;
+}
+body.wct-on.wc-theme-heroic .swade-official .note-box li.item { border-bottom: 1px solid #dcc79c; }
+body.wct-on.wc-theme-heroic .swade-official .note-box li.item:nth-child(even) { background: rgba(201, 161, 74, .10); }
+body.wct-on.wc-theme-heroic .swade-official .note-box li.item:hover { background: rgba(138, 30, 18, .07); }
+body.wct-on.wc-theme-heroic .swade-official nav.sheet-tabs :is(.item, [data-action=tab]) { border: 1px solid transparent; border-radius: 3px 3px 0 0; text-shadow: none; }
+body.wct-on.wc-theme-heroic .swade-official nav.sheet-tabs :is(.item, [data-action=tab]).active {
+  background: linear-gradient(180deg, #52301b, #2e190d); color: #e8c870; border-color: #c9a14a;
+  box-shadow: inset 0 0 0 1px rgba(232, 200, 112, .45), 0 2px 4px rgba(30, 14, 4, .3);
+}
+body.wct-on.wc-theme-heroic .swade-official nav.sheet-tabs :is(.item, [data-action=tab]).active * { color: #e8c870; text-shadow: none; }
+body.wct-on.wc-theme-heroic .swade-official header.header { border-bottom: 3px double #c9a14a; }
+body.wct-on.wc-theme-heroic .swade-official .char-img-container img { filter: drop-shadow(0 3px 6px rgba(30, 14, 4, .35)); }
+body.wct-on.wc-theme-heroic .swade-official section.inventory > header.header { background: linear-gradient(180deg, #52301b, #2e190d); color: #e8c870; border-bottom: 2px solid #c9a14a; }
+body.wct-on.wc-theme-heroic .swade-official section.inventory > header.header * { color: #e8c870; }
+body.wct-on.wc-theme-heroic .swade-official section.inventory > ul { border: 1px solid #a8844a; border-top: 0; box-shadow: 0 3px 8px rgba(60, 30, 8, .14); margin-bottom: 10px; background: #f6ecd2; }
+
+/* =====================================================================
+   Light Side sheet, after Edge of the Empire. Charcoal headers with an oxblood rule, section titles
+   in charcoal hexagonal tabs, the attributes on a khaki band, boxes with a soak-blue foot, dotted skill rows.
+   ===================================================================== */
+body.wct-on.wc-theme-lightside :is(.swade-official, .swade.sheet, .application.sheet.actor, .application.sheet.item, .app.sheet.actor, .app.sheet.item, .swade-item-sheet, .swade-app, .swade-application, .roll-dialog) > .window-header,
+body.wct-on.wct-all.wc-theme-lightside :where(.application, .app) > .window-header { border-bottom: 3px solid #7a2418; }
+body.wct-on.wc-theme-lightside :is(.swade-official, .swade.sheet, .application.sheet.actor, .application.sheet.item, .app.sheet.actor, .app.sheet.item, .swade-item-sheet, .swade-app, .swade-application, .roll-dialog) > .window-header .window-title,
+body.wct-on.wct-all.wc-theme-lightside :where(.application, .app) > .window-header .window-title { letter-spacing: .1em; }
+body.wct-on.wc-theme-lightside .swade-official .charname { color: #1a1816; text-transform: uppercase; letter-spacing: .05em; }
+body.wct-on.wc-theme-lightside .swade-official :is(.note-box, .fatigue-wrapper, .wounds-wrapper, .bennies, .status) {
+  background: #fbfaf8; border: 1px solid #b2ab9f; border-bottom: 4px solid #8fb4cf; border-radius: 3px 3px 2px 2px;
+  box-shadow: 0 2px 5px rgba(40, 35, 30, .10);
+}
+body.wct-on.wc-theme-lightside .swade-official :is(.wounds-wrapper, .fatigue-wrapper) { border-bottom-color: #7a2418; }
+body.wct-on.wc-theme-lightside .swade-official .note-box { overflow: hidden; min-height: max-content; }
+body.wct-on.wc-theme-lightside .swade-official :is(.fatigue-wrapper, .wounds-wrapper, .bennies, .status) { padding: 4px 6px; }
+/* Section titles: charcoal hexagonal tabs. */
+body.wct-on.wc-theme-lightside .swade-official .note-box > .note-header { display: none; }
+body.wct-on.wc-theme-lightside .swade-official :is(.note-box > .note-main > .section-header, span.attributes > .section-header) {
+  align-self: flex-start; width: auto; background: #2a2826; color: #f1ede6; padding: 2px 18px; margin: 6px 8px 4px; border: 0; letter-spacing: .1em; text-transform: uppercase;
+  clip-path: polygon(9px 0, calc(100% - 9px) 0, 100% 50%, calc(100% - 9px) 100%, 9px 100%, 0 50%);
+}
+body.wct-on.wc-theme-lightside .swade-official :is(.note-box > .note-main > .section-header, span.attributes > .section-header) :is(*, a, button, i) { color: #f1ede6; }
+body.wct-on.wc-theme-lightside .swade-official .note-box li.item { border-bottom: 1px dotted #9e968a; }
+body.wct-on.wc-theme-lightside .swade-official .note-box li.item:hover { background: rgba(143, 180, 207, .14); }
+body.wct-on.wc-theme-lightside .swade-official nav.sheet-tabs :is(.item, [data-action=tab]) { border-bottom: 3px solid transparent; text-transform: uppercase; letter-spacing: .08em; text-shadow: none; }
+body.wct-on.wc-theme-lightside .swade-official nav.sheet-tabs :is(.item, [data-action=tab]).active { color: #7a2418; border-bottom-color: #7a2418; }
+body.wct-on.wc-theme-lightside .swade-official nav.sheet-tabs :is(.item, [data-action=tab]).active * { color: #7a2418; }
+body.wct-on.wc-theme-lightside .swade-official header.header { border-bottom: 2px solid #b2ab9f; box-shadow: 0 3px 0 -1px #7a2418; }
+body.wct-on.wc-theme-lightside .swade-official section.inventory > header.header { background: #2a2826; color: #f1ede6; border-bottom: 3px solid #7a2418; }
+body.wct-on.wc-theme-lightside .swade-official section.inventory > header.header * { color: #f1ede6; }
+body.wct-on.wc-theme-lightside .swade-official section.inventory > ul { border: 1px solid #b2ab9f; border-top: 0; border-bottom: 4px solid #8fb4cf; margin-bottom: 10px; background: #fbfaf8; }
+/* The Attributes title holds the attribute-manager gear in a grid cell that overlaps the name once the title is a
+   narrow tab; lay it out in a row instead. */
+body.wct-on.wc-theme-lightside .swade-official span.attributes > .section-header { display: flex; align-items: center; gap: 8px; }
+body.wct-on.wc-theme-lightside .swade-official span.attributes > .section-header button { margin: 0; padding: 0 2px; background: none; border: 0; }
+/* Cinzel's capitals are wide: keep the Heroic Fantasy sheet tabs on one row. */
+body.wct-on.wc-theme-heroic .swade-official nav.sheet-tabs :is(.item, [data-action=tab]) { font-size: 15px; letter-spacing: 0; padding-left: 6px; padding-right: 6px; }
+
+/* =====================================================================
+   Light Side sheet, continued. A mottled weathered page, an octagon portrait, attributes as white dials
+   in dark housings with oxblood labels on the khaki band, derived stats as white boxes with a colored foot (off the
+   band), and skill dice in small white boxes.
+   ===================================================================== */
+/* The page: weathered off-white, mottled like the rulebook cover. */
+body.wct-on.wc-theme-lightside .swade-official.swade-official > .window-content {
+  background: radial-gradient(ellipse at 18% 8%, rgba(255, 255, 255, .7), transparent 50%), radial-gradient(ellipse at 88% 72%, rgba(110, 100, 85, .14), transparent 55%), radial-gradient(ellipse at 40% 98%, rgba(110, 100, 85, .09), transparent 45%), repeating-linear-gradient(0deg, rgba(0, 0, 0, .018) 0 1px, transparent 1px 3px), linear-gradient(180deg, #ebe8e2, #dcd8d0);
+}
+/* Portrait: a charcoal octagon, like the dials' housings. */
+body.wct-on.wc-theme-lightside .swade-official .char-img-container {
+  background: #2a2826; padding: 4px; box-sizing: border-box;
+  clip-path: polygon(16px 0, calc(100% - 16px) 0, 100% 16px, 100% calc(100% - 16px), calc(100% - 16px) 100%, 16px 100%, 0 calc(100% - 16px), 0 16px);
+}
+body.wct-on.wc-theme-lightside .swade-official .char-img-container img.profile-img {
+  background: #f1ede6; border: 0; border-radius: 0;
+  clip-path: polygon(13px 0, calc(100% - 13px) 0, 100% 13px, 100% calc(100% - 13px), calc(100% - 13px) 100%, 13px 100%, 0 calc(100% - 13px), 0 13px);
+}
+body.wct-on.wc-theme-lightside .swade-official .charname { font-weight: 800; }
+body.wct-on.wc-theme-lightside .swade-official span.attributes.derived > .section-header { margin-left: 4px; }
+/* Skill dice in small white boxes, like the sheet's rank boxes. */
+body.wct-on.wc-theme-lightside .swade-official .note-box button.skill-die {
+  display: inline-flex; align-items: center; gap: 3px; padding: 1px 6px; min-height: 22px;
+  background: #fbfaf8; border: 1px solid #9e968a; border-radius: 3px; box-shadow: inset 0 -2px 0 #e3dfd7;
+}
+body.wct-on.wc-theme-lightside .swade-official .note-box button.skill-die:hover { border-color: #5b7d97; box-shadow: inset 0 -2px 0 #8fb4cf; }
+body.wct-on.wc-theme-lightside .swade-official .note-box .skill-die-modifier { font: 700 12px "WC Saira Condensed", "Arial Narrow", sans-serif; color: #1a1816; }
+body.wct-on.wc-theme-lightside .swade-official .note-box .skill-name { font-weight: 500; }
+
+/* =====================================================================
+   Light Side hologram touches on the sheet above, with a Star Wars
+   feel: the portrait projected as a pale-blue hologram, derived stats in dark projector readouts, the attribute dials
+   screwed into a gunmetal plate instead of the khaki band, and a gunmetal frame around every window.
+   ===================================================================== */
+body.wct-on.wc-theme-lightside :is(.swade-official, .swade.sheet, .application.sheet.actor, .application.sheet.item, .app.sheet.actor, .app.sheet.item, .swade-item-sheet, .swade-app, .swade-application, .roll-dialog):has(> .window-header),
+body.wct-on.wct-all.wc-theme-lightside :where(.application, .app):has(> .window-header) { border: 1px solid #1c1f22; box-shadow: 0 0 0 1px #4a5056, 0 3px 0 #15181a, 0 16px 36px rgba(0, 0, 0, .5); }
+body.wct-on.wc-theme-lightside :is(.swade-official, .swade.sheet, .application.sheet.actor, .application.sheet.item, .app.sheet.actor, .app.sheet.item, .swade-item-sheet, .swade-app, .swade-application, .roll-dialog) > .window-header,
+body.wct-on.wct-all.wc-theme-lightside :where(.application, .app) > .window-header { border-bottom-color: #6e2418; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12); }
+body.wct-on.wc-theme-lightside .swade-official .char-img-container {
+  position: relative; background: #1b2226; padding: 4px;
+  box-shadow: inset 0 0 0 1px #0e1214, inset 0 0 0 3px #3c454b;
+}
+body.wct-on.wc-theme-lightside .swade-official .char-img-container img.profile-img {
+  background: radial-gradient(ellipse at 50% 70%, rgba(120, 200, 220, .25), transparent 65%), #1b2226;
+  filter: grayscale(1) sepia(1) hue-rotate(150deg) saturate(1.6) brightness(1.05) drop-shadow(0 0 4px rgba(140, 215, 230, .5)); opacity: .92;
+}
+body.wct-on.wc-theme-lightside .swade-official .char-img-container::after {
+  content: ""; position: absolute; inset: 4px; pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(159, 219, 230, .10) 0 1px, transparent 1px 3px);
+  clip-path: polygon(13px 0, calc(100% - 13px) 0, 100% 13px, 100% calc(100% - 13px), calc(100% - 13px) 100%, 13px 100%, 0 calc(100% - 13px), 0 13px);
+}
+
+/* =====================================================================
+   Light Side sheet sizing. Smaller Attributes and Derived Stats titles; attribute tiles share the
+   band's width evenly, with a bigger dial and die; derived-stat boxes fill their panel, all the same size, the values
+   centred on one line (Pace's running-die button had made its box taller and offset).
+   ===================================================================== */
+body.wct-on.wc-theme-lightside .swade-official span.attributes > .section-header { font-size: 14px; letter-spacing: .12em; padding: 2px 16px; margin: 6px 8px 2px; }
+/* Hologram windows: no printout clip drawn inside every window. */
+body.wct-on.wc-theme-lightside { --wct-brackets: none; }
+/* Light Side's glow is the pale hologram blue, made for its dark gunmetal parts. As the color of text on the
+   paper it could hardly be read (section headers, legends and the active tab on item and NPC sheets, Foundry's own
+   windows and the scene controls), so there the text takes the oxblood accent, like the character sheet's tabs. */
+body.wct-on.wc-theme-lightside { --wct-glow-text: var(--wct-red); }
+/* Themes whose note boxes clip their contents (overflow: hidden, for the rounded header strips) let SWADE's grid
+   shrink the Skills box to the space left, so the list was cut off and the sheet never scrolled. min-height:
+   max-content (added on each theme's .note-box rule above) keeps the box as tall as its list. */
+
+/* =====================================================================
+   Light Side. The Attributes and Derived Stats titles are the same size (the gear button had made
+   the Attributes tab taller), and all nine stat blocks are the same height: both lists stretch to fill their panel.
+   Gear rows alternate with a visible soak-blue tint.
+   ===================================================================== */
+body.wct-on.wc-theme-lightside .swade-official.swade-official span.attributes > .section-header {
+  height: 24px; box-sizing: border-box; padding: 0 18px; margin: 6px 8px 4px; font-size: 14px; line-height: 24px; letter-spacing: .1em;
+}
+body.wct-on.wc-theme-lightside .swade-official.swade-official span.attributes > .section-header .name { font-size: 14px; line-height: 24px; letter-spacing: .1em; }
+body.wct-on.wc-theme-lightside .swade-official.swade-official span.attributes > .section-header button { height: 24px; line-height: 24px; font-size: 12px; padding: 0 2px; }
+body.wct-on.wc-theme-lightside .swade-official .inventory li.item:nth-child(even),
+body.wct-on.wc-theme-lightside .swade-official .charges-summary li:nth-child(even) { background: rgba(143, 180, 207, .26); }
+body.wct-on.wc-theme-lightside .swade-official .inventory li.item:hover { background: rgba(143, 180, 207, .40); }
+/* =====================================================================
+   Light Side stats: SWADE's own
+   layout, on the same worn-paper panels as the other boxes, under the charcoal hexagonal title tabs; labels in
+   oxblood Saira Condensed; the derived-stat numbers in a deep hologram blue, Share Tech Mono, on the paper.
+   ===================================================================== */
+body.wct-on.wc-theme-lightside .swade-official span.attributes {
+  background: #fbfaf8; border: 1px solid #b2ab9f; border-bottom: 4px solid #8fb4cf; border-radius: 3px 3px 2px 2px;
+  box-shadow: 0 2px 5px rgba(40, 35, 30, .10); color: #2b2724;
+}
+body.wct-on.wc-theme-lightside .swade-official span.attributes :is(.attribute-label, .stat-label) {
+  color: #6e2418; font-family: "WC Saira Condensed", "Arial Narrow", sans-serif; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+}
+body.wct-on.wc-theme-lightside .swade-official span.attributes .modifier { color: #2b2724; }
+body.wct-on.wc-theme-lightside .swade-official span.attributes.derived .stat-value input {
+  color: #1d6f82; font-family: "WC Share Tech Mono", Consolas, monospace; font-size: 1.2em; font-weight: 400;
+}
+body.wct-on.wc-theme-lightside .swade-official span.attributes.derived .stat-value :is(.parry-display, .armor-display) { color: #615a52; }
+
+/* Supers' status, Fatigue, Wounds and Bennies boxes had no inner padding, so the checkboxes sat on the ink outline. */
+body.wct-on.wc-theme-supers .swade-official :is(.fatigue-wrapper, .wounds-wrapper, .bennies, .status) { padding: 4px 6px; }
+/* Size has no button beside its value, so its value row was 4 px shorter than Pace's, Parry's and
+   Toughness's (28 px against 32) and the whole box, label included, sat 2 px lower. Give the row the same height and
+   centre the value (the same width as theirs) under its label. */
+body.wct-on .swade-official span.attributes.derived .stat.size .stat-value { justify-content: center; align-items: center; min-height: 32px; box-sizing: border-box; }
+body.wct-on .swade-official span.attributes.derived .stat.size .stat-value input { flex: 0 0 auto; width: 55%; }

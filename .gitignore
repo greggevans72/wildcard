@@ -1,0 +1,6 @@
+# Private working notes and test scripts: not part of the module
+handoff/
+dev/
+
+# Release zips are built separately
+*.zip

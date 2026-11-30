@@ -1,0 +1,1189 @@
+/* WildCard genre themes. Each theme is a class on <body> (wc-theme-NAME) and only restyles the chat cards.
+   The default look needs nothing here. Color pairs mean the same thing in every theme:
+   success = light, raise = bright, miss = dull, critical failure = orange or red, damage = its own color.
+
+   THEME PALETTE
+   Each theme starts with a palette: a list of --wc-t-* variables on body.wc-theme-NAME. The card styles below
+   read it, and so does styles/sheets.css, which uses it to restyle the rest of the game (sheets,
+   windows, sidebar) to match. A new genre theme that fills in every palette entry gets matching sheets for free.
+
+     --wc-t-scheme            dark or light (for scrollbars, dropdowns and other built-in browser controls)
+     --wc-t-bg                window and card background (a color or a gradient)
+     --wc-t-frame             solid color for window headers and frames
+     --wc-t-panel             solid color for inset panels (crew bar, boxed sections)
+     --wc-t-line              borders
+     --wc-t-line-dim          faint borders and dividers
+     --wc-t-accent            main accent (frames, borders of buttons)
+     --wc-t-accent-hi         brighter accent (active states, checkboxes)
+     --wc-t-glow              the brightest accent: headings, totals, focus glow
+     --wc-t-bracket           color of the frame decoration (--wc-t-brackets)
+     --wc-t-text              body text
+     --wc-t-text-strong       titles and names
+     --wc-t-text-hi           text in inputs and buttons
+     --wc-t-text-soft         secondary text (headers, timestamps)
+     --wc-t-label             form labels, chips
+     --wc-t-muted             subtle text
+     --wc-t-faint             placeholders, disabled
+     --wc-t-link              links
+     --wc-t-input             input and dropdown background
+     --wc-t-chip              chip and tag background
+     --wc-t-btn               button background (color or gradient)
+     --wc-t-btn-primary       the main button (Damage, OK)
+     --wc-t-btn-hover         any button under the mouse
+     --wc-t-btn-border / --wc-t-btn-primary-border / --wc-t-btn-hover-border
+     --wc-t-btn-text          button text
+     --wc-t-shadow            soft glow color (use a translucent color)
+     --wc-t-radius            corners of cards and windows
+     --wc-t-radius-sm         corners of buttons, inputs, chips
+     --wc-t-heading-case      uppercase or none, for titles and headings
+     --wc-t-heading-spacing   letter spacing for titles and headings
+     --wc-t-brackets          frame decoration painted in the corners (backgrounds), or none
+     --wc-t-invert            invert(1) on dark themes, none on light ones (makes SWADE's black dice and icons readable)
+
+   (Dark Side sets them to the values it always had):
+     --wc-t-titlebar          window header background (Dark Side: the frame color)
+     --wc-t-titlebar-text / --wc-t-titlebar-soft   window title / header buttons
+     --wc-t-btn-primary-text / --wc-t-btn-hover-text   text on the main button / on a button under the mouse
+     --wc-t-btn-secondary / --wc-t-btn-secondary-text  the quiet button (Reroll, Undo)
+     --wc-t-text-small        the small line under a verdict, dialog hints
+     --wc-t-tint / --wc-t-tint-2   faint fill behind a multi-shot row / behind the dialog stats box
+     --wc-t-mod               fill of a modifier chip
+     --wc-t-remind / --wc-t-remind-line   reminder box
+     --wc-t-critword          the word "Critical" in a verdict
+     --wc-t-halo              color of text glows (transparent on themes without glow)
+     --wc-t-halo-window       color of the glow around windows
+     --wc-t-edge              hairline around windows and cards
+     --wc-t-drop              drop shadow under windows
+     --wc-t-font-head / --wc-t-font-body / --wc-t-font-num   the theme's fonts. Optional: only themes that
+                              scripts/themes.js lists with fonts get body.wc-fonts, which switches them on.
+
+   Every theme with a palette also puts body.wc-pal on <body>. The shared rules below are scoped to it, so a new theme
+   only gives its palette, its outcome colors and any ornaments of its own. */
+
+/* ---------- Dark Side: black and red, sharp corners, red glow ---------- */
+body.wc-theme-darkside {
+  --wc-t-scheme: dark;
+  --wc-t-bg: linear-gradient(160deg, #1a0a0c 0%, #0b0b0e 70%);
+  --wc-t-frame: #0d0608;
+  --wc-t-panel: #160809;
+  --wc-t-line: #5a1a1e;
+  --wc-t-line-dim: #4a1215;
+  --wc-t-accent: #8a1a1a;
+  --wc-t-accent-hi: #d42020;
+  --wc-t-glow: #ff3a3a;
+  --wc-t-bracket: #c01818;
+  --wc-t-text: #ece2e2;
+  --wc-t-text-strong: #fff;
+  --wc-t-text-hi: #f6e2e2;
+  --wc-t-text-soft: #d9bcbc;
+  --wc-t-label: #f0d6d6;
+  --wc-t-muted: #a99496;
+  --wc-t-faint: #8f7477;
+  --wc-t-link: #ff6b6b;
+  --wc-t-input: #140809;
+  --wc-t-chip: #240c0f;
+  --wc-t-btn: linear-gradient(180deg, #3e1013, #200709);
+  --wc-t-btn-primary: linear-gradient(180deg, #d42020, #8a1010);
+  --wc-t-btn-hover: linear-gradient(180deg, #ff3030, #b01414);
+  --wc-t-btn-border: #8a1a1a;
+  --wc-t-btn-primary-border: #ff5a5a;
+  --wc-t-btn-hover-border: #ff8a8a;
+  --wc-t-btn-text: #f6e2e2;
+  --wc-t-shadow: rgba(200, 20, 20, .25);
+  --wc-t-radius: 0;
+  --wc-t-radius-sm: 2px;
+  --wc-t-heading-case: uppercase;
+  --wc-t-heading-spacing: .1em;
+  --wc-t-invert: invert(1);
+  /* A bracket top-left and bottom-right, three short ticks top-right. */
+  --wc-t-brackets:
+    linear-gradient(var(--wc-t-bracket), var(--wc-t-bracket)) 0 0 / 22px 2px no-repeat,
+    linear-gradient(var(--wc-t-bracket), var(--wc-t-bracket)) 0 0 / 2px 22px no-repeat,
+    linear-gradient(var(--wc-t-bracket), var(--wc-t-bracket)) 100% 100% / 22px 2px no-repeat,
+    linear-gradient(var(--wc-t-bracket), var(--wc-t-bracket)) 100% 100% / 2px 22px no-repeat,
+    linear-gradient(var(--wc-t-bracket), var(--wc-t-bracket)) calc(100% - 4px) 0 / 10px 2px no-repeat,
+    linear-gradient(var(--wc-t-bracket), var(--wc-t-bracket)) calc(100% - 18px) 0 / 10px 2px no-repeat,
+    linear-gradient(var(--wc-t-bracket), var(--wc-t-bracket)) calc(100% - 32px) 0 / 10px 2px no-repeat;
+  /* so the other themes can share these rules. These are the values Dark Side always had. */
+  --wc-t-titlebar: var(--wc-t-frame);
+  --wc-t-titlebar-text: var(--wc-t-text-strong);
+  --wc-t-titlebar-soft: #e6caca;
+  --wc-t-btn-primary-text: var(--wc-t-text-strong);
+  --wc-t-btn-hover-text: var(--wc-t-text-strong);
+  --wc-t-btn-secondary: #160809;
+  --wc-t-btn-secondary-text: #e6caca;
+  --wc-t-text-small: #e2c8c8;
+  --wc-t-tint: rgba(160, 20, 20, .10);
+  --wc-t-tint-2: rgba(160, 20, 20, .12);
+  --wc-t-mod: rgba(255, 60, 60, .22);
+  --wc-t-remind: rgba(180, 20, 20, .16);
+  --wc-t-remind-line: rgba(230, 60, 60, .55);
+  --wc-t-critword: #ff8a1a;
+  --wc-t-halo: var(--wc-t-glow);
+  --wc-t-halo-window: var(--wc-t-accent-hi);
+  --wc-t-edge: #000;
+  --wc-t-drop: rgba(0, 0, 0, .6);
+}
+
+/* ==================== Shared rules for every palette theme (body.wc-pal) ==================== */
+body.wc-pal .wc-card {
+  --wc-accent: var(--wc-t-accent); color: var(--wc-t-text);
+  background: var(--wc-t-bg);
+  border: 0; border-radius: var(--wc-t-radius);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--wc-accent) 40%, var(--wc-t-edge));
+}
+body.wc-pal .wc-head strong { text-transform: var(--wc-t-heading-case); letter-spacing: var(--wc-t-heading-spacing); color: var(--wc-t-text-strong); }
+body.wc-pal .wc-sub { letter-spacing: .03em; opacity: .85; }
+body.wc-pal .wc-total { color: var(--wc-t-glow); text-shadow: 0 0 10px color-mix(in srgb, var(--wc-t-halo) 60%, transparent); font-size: 2.3em; }
+body.wc-pal .wc-verdict { text-transform: var(--wc-t-heading-case); letter-spacing: .04em; color: var(--wc-t-text-strong); font-size: 1.3em; }
+body.wc-pal .wc-verdict small, body.wc-pal .wc-shotverdict small { text-transform: none; letter-spacing: .02em; color: var(--wc-t-text-small); }
+body.wc-pal .wc-shot { background: var(--wc-t-tint); border-radius: var(--wc-t-radius-sm); }
+body.wc-pal .wc-shotverdict { color: var(--wc-t-text-strong); }
+body.wc-pal .wc-chip, body.wc-pal .wc-badge { background: var(--wc-t-chip); border: 1px solid var(--wc-t-line); color: var(--wc-t-label); border-radius: var(--wc-t-radius-sm); }
+body.wc-pal .wc-mod { background: var(--wc-t-mod); }
+body.wc-pal .wc-remind { background: var(--wc-t-remind); border: 1px solid var(--wc-t-remind-line); border-radius: var(--wc-t-radius-sm); color: var(--wc-t-text-strong); }
+body.wc-pal .wc-critword { color: var(--wc-t-critword); }
+body.wc-pal .wc-detail summary { color: var(--wc-t-label); }
+
+/* Theme buttons. These beat the plain white button style on purpose. */
+body.wc-pal.wc-pal.wc-pal .wc-card.wc-card button {
+  background: var(--wc-t-btn) !important; border: 1px solid var(--wc-t-btn-border) !important; color: var(--wc-t-btn-text) !important;
+  border-radius: var(--wc-t-radius-sm); text-transform: var(--wc-t-heading-case); letter-spacing: .02em; font-weight: 700; font-size: .92em;
+  box-shadow: 0 0 8px var(--wc-t-shadow) !important; filter: none;
+}
+body.wc-pal.wc-pal.wc-pal .wc-card.wc-card button.wc-raise,
+body.wc-pal.wc-pal.wc-pal .wc-card.wc-card button[data-wc-action="damage"] {
+  background: var(--wc-t-btn-primary) !important; border-color: var(--wc-t-btn-primary-border) !important; color: var(--wc-t-btn-primary-text) !important;
+}
+body.wc-pal.wc-pal.wc-pal .wc-card.wc-card button.wc-secondary { background: var(--wc-t-btn-secondary) !important; border-color: var(--wc-t-line) !important; box-shadow: none !important; color: var(--wc-t-btn-secondary-text) !important; }
+body.wc-pal.wc-pal.wc-pal .wc-card.wc-card button:hover:not(:disabled),
+body.wc-pal.wc-pal.wc-pal .wc-card.wc-card button:focus:not(:disabled) {
+  background: var(--wc-t-btn-hover) !important; border-color: var(--wc-t-btn-hover-border) !important; color: var(--wc-t-btn-hover-text) !important;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--wc-t-halo) 55%, transparent) !important;
+}
+body.wc-pal.wc-pal.wc-pal .wc-card.wc-card button .wc-ic { fill: none; }
+
+/* Crew bar on vehicle sheets/cards */
+body.wc-pal .wc-crewbar { background: var(--wc-t-panel); border-color: var(--wc-t-line); color: var(--wc-t-text); }
+
+/* the Foundry message frame around a card takes the theme too, so no cream border shows. */
+body.wc-pal .chat-message { background: var(--wc-t-frame); border: 1px solid var(--wc-t-line-dim); color: var(--wc-t-text); }
+body.wc-pal .chat-message .message-header { color: var(--wc-t-text-soft); }
+body.wc-pal .chat-message .message-sender,
+body.wc-pal .chat-message .message-timestamp,
+body.wc-pal .chat-message .message-metadata a { color: var(--wc-t-text-soft); }
+body.wc-pal .chat-message .message-content { background: transparent; }
+
+/* SWADE's own cards (item descriptions, Benny notices and so on) sit on the theme's frame, so their text takes the theme's text color. */
+body.wc-pal .chat-message:not(:has(.wc-card)) .message-content,
+body.wc-pal .chat-message:not(:has(.wc-card)) .message-content :is(h1, h2, h3, h4, p, li, span, strong, em, div, label, td, th, button.item-name) { color: var(--wc-t-text); }
+body.wc-pal .chat-message:not(:has(.wc-card)) .message-content a { color: var(--wc-t-link); }
+body.wc-pal .chat-message:not(:has(.wc-card)) .chat-card .card-header { border-color: var(--wc-t-line-dim); }
+
+/* roll-table draws and plain dice rolls inside the card frame. */
+body.wc-pal :is(.wc-tablecard .dice-roll, .wc-rollcard .dice-roll, .dice-roll.wc-rollcard) .dice-formula,
+body.wc-pal :is(.wc-tablecard .dice-roll, .wc-rollcard .dice-roll, .dice-roll.wc-rollcard) .dice-total { background: var(--wc-t-panel); border: 1px solid var(--wc-t-line); border-radius: var(--wc-t-radius-sm); color: var(--wc-t-text); }
+body.wc-pal :is(.wc-tablecard .dice-roll, .wc-rollcard .dice-roll, .dice-roll.wc-rollcard) .dice-total { color: var(--wc-t-glow); text-shadow: 0 0 10px color-mix(in srgb, var(--wc-t-halo) 60%, transparent); }
+body.wc-pal :is(.wc-tablecard .dice-roll, .wc-rollcard .dice-roll, .dice-roll.wc-rollcard) .dice-flavor { opacity: 1; text-transform: var(--wc-t-heading-case); letter-spacing: .06em; color: var(--wc-t-label); }
+body.wc-pal :is(.wc-tablecard, .wc-rollcard) .table-results > li { border-top-color: var(--wc-t-line-dim); }
+body.wc-pal :is(.wc-tablecard, .wc-rollcard) .table-results b { color: var(--wc-t-text-strong); text-transform: var(--wc-t-heading-case); letter-spacing: .04em; }
+body.wc-pal :is(.wc-tablecard, .wc-rollcard) .content-link { background: var(--wc-t-chip); border-color: var(--wc-t-line); border-radius: var(--wc-t-radius-sm); color: var(--wc-t-link); }
+
+/* Item Piles item rows. */
+body.wc-pal .item-piles-chat-card.wc-ipcard ul > li { background: var(--wc-t-panel); border-color: var(--wc-t-line); border-radius: var(--wc-t-radius-sm); }
+body.wc-pal .item-piles-chat-card.wc-ipcard ul > li > label { color: var(--wc-t-text-strong); }
+body.wc-pal .item-piles-chat-card.wc-ipcard ul > li > small { color: var(--wc-t-label); }
+
+/* Keep the whole button row on one line in a narrow chat: slimmer text buttons and icon buttons. */
+body.wc-pal .wc-card .wc-actions { gap: 4px; }
+body.wc-pal .wc-card .wc-actions button:not(.wc-mini) { padding-left: 6px; padding-right: 6px; }
+body.wc-pal .wc-card .wc-actions button.wc-mini { width: 30px; }
+
+/* ---------- Dialog windows (attack, skill, adjust, Shaken and so on) match the cards ---------- */
+body.wc-pal .application.wildcard {
+  --wc-accent: var(--wc-t-accent);
+  background: var(--wc-t-bg); color: var(--wc-t-text);
+  border: 1px solid var(--wc-t-line); border-radius: var(--wc-t-radius);
+  box-shadow: 0 0 0 1px var(--wc-t-edge) inset, 0 0 18px color-mix(in srgb, var(--wc-t-halo-window) 30%, transparent), 0 8px 24px var(--wc-t-drop);
+}
+body.wc-pal .application.wildcard .window-header {
+  background: var(--wc-t-titlebar); border-bottom: 1px solid var(--wc-t-accent); color: var(--wc-t-titlebar-text); border-radius: 0;
+}
+body.wc-pal .application.wildcard .window-title { text-transform: var(--wc-t-heading-case); letter-spacing: var(--wc-t-heading-spacing); font-weight: 700; }
+body.wc-pal .application.wildcard .window-header button { color: var(--wc-t-titlebar-soft); }
+body.wc-pal .application.wildcard .window-content { background: transparent; color: var(--wc-t-text); position: relative; }
+/* The same corner brackets as the cards */
+body.wc-pal .application.wildcard .window-content::after {
+  content: ""; position: absolute; inset: 3px; pointer-events: none;
+  background: var(--wc-t-brackets);
+}
+body.wc-pal .application.wildcard .wc-dialog label { text-transform: var(--wc-t-heading-case); letter-spacing: .04em; font-size: .85em; color: var(--wc-t-label); }
+body.wc-pal .application.wildcard .wc-dialog label.wc-check { text-transform: none; letter-spacing: 0; font-size: 1em; }
+body.wc-pal .application.wildcard .wc-stats { background: var(--wc-t-tint-2); border: 1px solid var(--wc-t-line); border-radius: var(--wc-t-radius); color: var(--wc-t-text); }
+body.wc-pal .application.wildcard .wc-hint { color: var(--wc-t-text-small); opacity: .9; }
+body.wc-pal .application.wildcard input[type=text],
+body.wc-pal .application.wildcard input[type=number],
+body.wc-pal .application.wildcard input:not([type]),
+body.wc-pal .application.wildcard select,
+body.wc-pal .application.wildcard textarea {
+  background: var(--wc-t-input); color: var(--wc-t-text-hi); border: 1px solid var(--wc-t-line); border-radius: var(--wc-t-radius-sm);
+}
+body.wc-pal .application.wildcard input:focus,
+body.wc-pal .application.wildcard select:focus,
+body.wc-pal .application.wildcard textarea:focus { border-color: var(--wc-t-glow); box-shadow: 0 0 8px color-mix(in srgb, var(--wc-t-halo) 45%, transparent); outline: none; }
+body.wc-pal .application.wildcard select option { background: var(--wc-t-input); color: var(--wc-t-text-hi); }
+body.wc-pal .application.wildcard input[type=checkbox] { accent-color: var(--wc-t-accent-hi); }
+/* Foundry draws its own checkbox from this variable (orange by default), so set it too. */
+body.wc-pal .application.wildcard input[type=checkbox] { --checkbox-checked-color: var(--wc-t-accent-hi); }
+/* A greyed-out box (Recoil with one shot) was Foundry's purple. */
+body.wc-pal .application.wildcard input[type=checkbox]:disabled { --checkbox-checked-color: var(--wc-t-muted); opacity: .5; }
+body.wc-pal .application.wildcard .form-footer button,
+body.wc-pal .application.wildcard footer button {
+  background: var(--wc-t-btn); border: 1px solid var(--wc-t-btn-border); color: var(--wc-t-btn-text); border-radius: var(--wc-t-radius-sm);
+  text-transform: var(--wc-t-heading-case); letter-spacing: .05em; font-weight: 700; box-shadow: 0 0 8px var(--wc-t-shadow);
+}
+body.wc-pal .application.wildcard .form-footer button:first-child,
+body.wc-pal .application.wildcard footer button[autofocus] {
+  background: var(--wc-t-btn-primary); border-color: var(--wc-t-btn-primary-border); color: var(--wc-t-btn-primary-text);
+}
+body.wc-pal .application.wildcard .form-footer button:hover:not(:disabled),
+body.wc-pal .application.wildcard .form-footer button:focus:not(:disabled),
+body.wc-pal .application.wildcard footer button:hover:not(:disabled) {
+  background: var(--wc-t-btn-hover); border-color: var(--wc-t-btn-hover-border); color: var(--wc-t-btn-hover-text); box-shadow: 0 0 12px color-mix(in srgb, var(--wc-t-halo) 55%, transparent);
+}
+
+/* Quick modifiers window buttons: Add like a footer button, Save as the main button, Remove as the quiet one. */
+body.wc-pal .application.wildcard button.wc-qm-btn {
+  background: var(--wc-t-btn); border: 1px solid var(--wc-t-btn-border); color: var(--wc-t-btn-text); border-radius: var(--wc-t-radius-sm);
+  text-transform: var(--wc-t-heading-case); letter-spacing: .05em; font-weight: 700; box-shadow: 0 0 8px var(--wc-t-shadow);
+}
+body.wc-pal .application.wildcard button.wc-qm-btn.wc-qm-save { background: var(--wc-t-btn-primary); border-color: var(--wc-t-btn-primary-border); color: var(--wc-t-btn-primary-text); }
+body.wc-pal .application.wildcard button.wc-qm-del { background: var(--wc-t-btn-secondary); border: 1px solid var(--wc-t-line); color: var(--wc-t-btn-secondary-text); border-radius: var(--wc-t-radius-sm); box-shadow: none; }
+body.wc-pal .application.wildcard :is(button.wc-qm-btn, button.wc-qm-del):is(:hover, :focus-visible) {
+  background: var(--wc-t-btn-hover); border-color: var(--wc-t-btn-hover-border); color: var(--wc-t-btn-hover-text); box-shadow: 0 0 12px color-mix(in srgb, var(--wc-t-halo) 55%, transparent);
+}
+
+/* Theme fonts (only themes that bring fonts; Dark Side keeps the game's own font). */
+body.wc-fonts .wc-card, body.wc-fonts .application.wildcard .window-content { font-family: var(--wc-t-font-body); }
+body.wc-fonts :is(.wc-head strong, .wc-verdict, .wc-shotverdict, .wc-outcome, .wc-dialog .wc-tgh), body.wc-fonts .application.wildcard .window-title { font-family: var(--wc-t-font-head); }
+body.wc-fonts :is(.wc-verdict small, .wc-shotverdict small) { font-family: var(--wc-t-font-body); }
+body.wc-fonts :is(.wc-total, .wc-net), body.wc-fonts :is(.wc-tablecard, .wc-rollcard) .dice-total, body.wc-fonts .dice-roll.wc-rollcard .dice-total { font-family: var(--wc-t-font-num); }
+body.wc-fonts .wc-card.wc-card button, body.wc-fonts .application.wildcard :is(.form-footer, footer) button { font-family: var(--wc-t-font-body); }
+
+/* ==================== Dark Side: ornaments and outcome colors ==================== */
+/* The frame: a bracket top-left and bottom-right, three short ticks top-right. On cards they take the outcome color. */
+body.wc-theme-darkside .wc-card::before { display: none; }
+body.wc-theme-darkside .wc-card::after {
+  content: ""; position: absolute; inset: 3px; pointer-events: none;
+  background:
+    linear-gradient(var(--wc-accent), var(--wc-accent)) 0 0 / 22px 2px no-repeat,
+    linear-gradient(var(--wc-accent), var(--wc-accent)) 0 0 / 2px 22px no-repeat,
+    linear-gradient(var(--wc-accent), var(--wc-accent)) 100% 100% / 22px 2px no-repeat,
+    linear-gradient(var(--wc-accent), var(--wc-accent)) 100% 100% / 2px 22px no-repeat,
+    linear-gradient(var(--wc-accent), var(--wc-accent)) calc(100% - 4px) 0 / 10px 2px no-repeat,
+    linear-gradient(var(--wc-accent), var(--wc-accent)) calc(100% - 18px) 0 / 10px 2px no-repeat,
+    linear-gradient(var(--wc-accent), var(--wc-accent)) calc(100% - 32px) 0 / 10px 2px no-repeat;
+}
+/* Outcome colors (these are the card's own language, so each theme picks them here rather than in the palette) */
+body.wc-theme-darkside .wc-hit    { --wc-accent: #d8d2d2; }
+body.wc-theme-darkside .wc-raise  { --wc-accent: #ff2a2a; }
+body.wc-theme-darkside .wc-miss   { --wc-accent: #7a7a86; }
+body.wc-theme-darkside .wc-crit   { --wc-accent: #ff7a00; }
+body.wc-theme-darkside .wc-damage { --wc-accent: #c01818; }
+body.wc-theme-darkside .wc-note   { --wc-accent: #a8a0b8; }
+
+/* =====================================================================================================================
+   GENRE THEMES. Each block: the palette, the outcome colors, then the theme's own ornaments.
+   Fonts are in styles/fonts.css under a "WC " prefix.
+   ===================================================================================================================== */
+
+/* Small helpers every font theme shares: heading weight per font, and no fake bold on one-weight fonts. */
+body.wc-fonts :is(.wc-head strong, .wc-verdict, .wc-shotverdict, .wc-outcome), body.wc-fonts .application.wildcard .window-title {
+  font-weight: var(--wc-t-head-weight, 700); font-synthesis: none;
+}
+body.wc-fonts .wc-total { font-weight: var(--wc-t-num-weight, 700); font-synthesis: none; }
+
+/* ---------- Sci-Fi: starship console, cut corners, HUD brackets, cyan readouts ---------- */
+body.wc-theme-scifi {
+  --wc-t-scheme: dark;
+  --wc-t-bg: linear-gradient(180deg, #0f1a2b, #0a111d);
+  --wc-t-frame: #0b1422;
+  --wc-t-panel: #0d1828;
+  --wc-t-line: #24476b;
+  --wc-t-line-dim: #1a3350;
+  --wc-t-accent: #2bb3e6;
+  --wc-t-accent-hi: #49d3ff;
+  --wc-t-glow: #7fe3ff;
+  --wc-t-bracket: #49d3ff;
+  --wc-t-text: #d4e6f5;
+  --wc-t-text-strong: #f2f9ff;
+  --wc-t-text-hi: #d4ecff;
+  --wc-t-text-soft: #a3bbd0;
+  --wc-t-label: #bfe9ff;
+  --wc-t-muted: #8aa2b8;
+  --wc-t-faint: #627a90;
+  --wc-t-link: #7fe3ff;
+  --wc-t-input: #070e19;
+  --wc-t-chip: #10233a;
+  --wc-t-btn: linear-gradient(180deg, #14304b, #0d2136);
+  --wc-t-btn-primary: linear-gradient(180deg, #38c4f2, #1489b8);
+  --wc-t-btn-hover: linear-gradient(180deg, #7fe3ff, #2bb3e6);
+  --wc-t-btn-border: #2a5d86;
+  --wc-t-btn-primary-border: #8fe6ff;
+  --wc-t-btn-hover-border: #c4f3ff;
+  --wc-t-btn-text: #d4ecff;
+  --wc-t-shadow: rgba(43, 179, 230, .22);
+  --wc-t-radius: 0;
+  --wc-t-radius-sm: 0;
+  --wc-t-heading-case: uppercase;
+  --wc-t-heading-spacing: .14em;
+  /* HUD brackets top-right and bottom-left. */
+  --wc-t-brackets:
+    linear-gradient(var(--wc-t-bracket), var(--wc-t-bracket)) 100% 0 / 18px 2px no-repeat,
+    linear-gradient(var(--wc-t-bracket), var(--wc-t-bracket)) 100% 0 / 2px 18px no-repeat,
+    linear-gradient(var(--wc-t-bracket), var(--wc-t-bracket)) 0 100% / 18px 2px no-repeat,
+    linear-gradient(var(--wc-t-bracket), var(--wc-t-bracket)) 0 100% / 2px 18px no-repeat;
+  --wc-t-invert: invert(1);
+  --wc-t-titlebar: linear-gradient(90deg, #0f2440, #0b1422 60%);
+  --wc-t-titlebar-text: #7fe3ff;
+  --wc-t-titlebar-soft: #a3bbd0;
+  --wc-t-btn-primary-text: #021019;
+  --wc-t-btn-hover-text: #021019;
+  --wc-t-btn-secondary: #0b1828;
+  --wc-t-btn-secondary-text: #a3bbd0;
+  --wc-t-text-small: #a3bbd0;
+  --wc-t-tint: rgba(43, 179, 230, .08);
+  --wc-t-tint-2: rgba(43, 179, 230, .10);
+  --wc-t-mod: rgba(73, 211, 255, .20);
+  --wc-t-remind: rgba(255, 138, 42, .10);
+  --wc-t-remind-line: rgba(255, 138, 42, .55);
+  --wc-t-critword: #ff8a2a;
+  --wc-t-halo: #7fe3ff;
+  --wc-t-halo-window: #2bb3e6;
+  --wc-t-edge: #000;
+  --wc-t-drop: rgba(0, 0, 0, .6);
+  --wc-t-toggle-on-text: #021019;
+  --wc-t-font-head: "WC Orbitron", "Segoe UI", sans-serif;
+  --wc-t-font-body: "WC Exo 2", "Segoe UI", sans-serif;
+  --wc-t-font-num: "WC Orbitron", "Segoe UI", sans-serif;
+}
+body.wc-theme-scifi .wc-hit    { --wc-accent: #9fd8f0; }
+body.wc-theme-scifi .wc-raise  { --wc-accent: #49d3ff; }
+body.wc-theme-scifi .wc-miss   { --wc-accent: #5c6f82; }
+body.wc-theme-scifi .wc-crit   { --wc-accent: #ff8a2a; }
+body.wc-theme-scifi .wc-damage { --wc-accent: #b48cff; }
+body.wc-theme-scifi .wc-note   { --wc-accent: #7aa2c8; }
+body.wc-theme-scifi .wc-card {
+  padding-top: 14px;
+  clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+  box-shadow: inset 0 0 0 1px #1d3a59;
+}
+/* A segmented status bar along the top, and HUD corner brackets, both in the outcome color. */
+body.wc-theme-scifi .wc-card::before { inset: 5px auto auto 16px; width: 46%; height: 3px; background: repeating-linear-gradient(90deg, var(--wc-accent) 0 10px, transparent 10px 14px); }
+body.wc-theme-scifi .wc-card::after {
+  content: ""; position: absolute; inset: 4px; pointer-events: none;
+  background:
+    linear-gradient(var(--wc-accent), var(--wc-accent)) 100% 0 / 14px 2px no-repeat, linear-gradient(var(--wc-accent), var(--wc-accent)) 100% 0 / 2px 14px no-repeat,
+    linear-gradient(var(--wc-accent), var(--wc-accent)) 0 100% / 14px 2px no-repeat, linear-gradient(var(--wc-accent), var(--wc-accent)) 0 100% / 2px 14px no-repeat;
+}
+body.wc-theme-scifi .wc-total { font-size: 2em; }
+body.wc-theme-scifi .wc-verdict { font-size: 1.05em; letter-spacing: .06em; }
+body.wc-theme-scifi .wc-head strong { letter-spacing: .1em; font-size: .92em; }
+body.wc-theme-scifi .wc-card.wc-card button { clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px); }
+body.wc-theme-scifi .application.wildcard .window-header { box-shadow: inset 0 -1px 0 #2bb3e6; }
+
+/* ---------- Horror: candlelit black, bone text, oxblood, torn card edges ---------- */
+body.wc-theme-horror {
+  --wc-t-scheme: dark;
+  --wc-t-bg: radial-gradient(ellipse at 50% 0%, #201c18 0%, #13110f 75%);
+  --wc-t-frame: #110f0d;
+  --wc-t-panel: #181512;
+  --wc-t-line: #4a3b2e;
+  --wc-t-line-dim: #2f261f;
+  --wc-t-accent: #7a1f1a;
+  --wc-t-accent-hi: #b0302a;
+  --wc-t-glow: #efe2c4;
+  --wc-t-bracket: #5a4636;
+  --wc-t-text: #d9cfbd;
+  --wc-t-text-strong: #f0e6d2;
+  --wc-t-text-hi: #e6dcc8;
+  --wc-t-text-soft: #b3a690;
+  --wc-t-label: #d2c4a8;
+  --wc-t-muted: #968a76;
+  --wc-t-faint: #6f6455;
+  --wc-t-link: #d9826a;
+  --wc-t-input: #0e0c0a;
+  --wc-t-chip: #1f1a16;
+  --wc-t-btn: linear-gradient(180deg, #2a221c, #18130f);
+  --wc-t-btn-primary: linear-gradient(180deg, #7e1f19, #4a0f0c);
+  --wc-t-btn-hover: linear-gradient(180deg, #a32a21, #5e1410);
+  --wc-t-btn-border: #5a4636;
+  --wc-t-btn-primary-border: #a8443a;
+  --wc-t-btn-hover-border: #d0584b;
+  --wc-t-btn-text: #e6dcc8;
+  --wc-t-shadow: rgba(0, 0, 0, .55);
+  --wc-t-radius: 1px;
+  --wc-t-radius-sm: 1px;
+  --wc-t-heading-case: none;
+  --wc-t-heading-spacing: .02em;
+  --wc-t-brackets: none;
+  --wc-t-invert: invert(1);
+  --wc-t-titlebar: linear-gradient(180deg, #1a1613, #0e0c0a);
+  --wc-t-titlebar-text: #e9dcc0;
+  --wc-t-titlebar-soft: #b3a690;
+  --wc-t-btn-primary-text: #f5ead6;
+  --wc-t-btn-hover-text: #fff3e0;
+  --wc-t-btn-secondary: #15120f;
+  --wc-t-btn-secondary-text: #b3a690;
+  --wc-t-text-small: #b3a690;
+  --wc-t-tint: rgba(122, 31, 26, .12);
+  --wc-t-tint-2: rgba(122, 31, 26, .14);
+  --wc-t-mod: rgba(176, 48, 42, .22);
+  --wc-t-remind: rgba(122, 31, 26, .18);
+  --wc-t-remind-line: rgba(176, 48, 42, .55);
+  --wc-t-critword: #d9822b;
+  --wc-t-halo: #e2372b;
+  --wc-t-halo-window: #000;
+  --wc-t-edge: #000;
+  --wc-t-drop: rgba(0, 0, 0, .8);
+  --wc-t-font-head: "WC IM Fell English SC", Georgia, serif;
+  --wc-t-font-body: "WC Spectral", Georgia, serif;
+  --wc-t-font-num: "WC Spectral", Georgia, serif;
+  --wc-t-head-weight: 400;
+  --wc-t-num-weight: 600;
+}
+body.wc-theme-horror .wc-hit    { --wc-accent: #b8ab92; }
+body.wc-theme-horror .wc-raise  { --wc-accent: #e2372b; }
+body.wc-theme-horror .wc-miss   { --wc-accent: #5f564b; }
+body.wc-theme-horror .wc-crit   { --wc-accent: #d9822b; }
+body.wc-theme-horror .wc-damage { --wc-accent: #8f1d17; }
+body.wc-theme-horror .wc-note   { --wc-accent: #6f8a68; }
+/* Torn top edge */
+body.wc-theme-horror .wc-card {
+  padding-top: 13px; box-shadow: inset 0 0 0 1px #3a2e25, inset 0 0 40px rgba(0, 0, 0, .6);
+  clip-path: polygon(0 2.6px, 4.9% 4.1px, 9.8% 0.8px, 14.3% 3.5px, 20.1% 1.2px, 25.4% 4.6px, 30.2% 2.1px, 36.1% 0.4px, 41.5% 3.9px, 46.3% 1.6px, 52.2% 4.3px, 57.8% 0.9px, 62.4% 3.2px, 68.1% 1.4px, 73.5% 4.8px, 78.9% 2.2px, 84.2% 0.6px, 89.6% 3.7px, 94.8% 1.3px, 100% 2.4px, 100% 100%, 0 100%);
+}
+body.wc-theme-horror .wc-card::before { width: 3px; background: linear-gradient(180deg, var(--wc-accent), transparent); }
+/* Two drips from the torn edge, in the outcome color */
+body.wc-theme-horror .wc-card::after {
+  content: ""; position: absolute; top: 2px; left: 38%; width: 5px; height: 15px; border-radius: 0 0 3px 3px; pointer-events: none;
+  background: var(--wc-accent); opacity: .7; box-shadow: 9px -4px 0 -1px var(--wc-accent);
+}
+body.wc-theme-horror .wc-head strong { font-size: 1.12em; }
+body.wc-theme-horror .wc-verdict { font-size: 1.4em; }
+body.wc-theme-horror .wc-total { font-size: 2.3em; font-variant-numeric: lining-nums; text-shadow: 0 0 16px rgba(226, 55, 43, .35); }
+body.wc-theme-horror .wc-raise .wc-total { color: #ff5a48; }
+body.wc-theme-horror .wc-card :is(.wc-sub, .wc-chip, .wc-badge) { font-family: "WC Special Elite", "Courier New", monospace; }
+body.wc-theme-horror :is(.wc-chip, .wc-badge) { background: transparent; border: 1px dashed #5a4636; color: #cbbd9f; }
+body.wc-theme-horror .application.wildcard .wc-dialog .wc-tgh { font-family: "WC Special Elite", "Courier New", monospace; text-transform: none; letter-spacing: .08em; }
+
+/* ---------- Cyberpunk: black and scanlines, magenta frames, warning yellow, a clipped corner ---------- */
+body.wc-theme-cyberpunk {
+  --wc-t-scheme: dark;
+  --wc-t-bg: repeating-linear-gradient(-45deg, rgba(255, 255, 255, .018) 0 2px, transparent 2px 7px), #111117;
+  --wc-t-frame: #0d0d12;
+  --wc-t-panel: #16161e;
+  --wc-t-line: #3a3a48;
+  --wc-t-line-dim: #272731;
+  --wc-t-accent: #ff2bd6;
+  --wc-t-accent-hi: #ff4fdf;
+  --wc-t-glow: #fcee0a;
+  --wc-t-bracket: #ff2bd6;
+  --wc-t-text: #e6e6ef;
+  --wc-t-text-strong: #ffffff;
+  --wc-t-text-hi: #f0f0ff;
+  --wc-t-text-soft: #b4b4c8;
+  --wc-t-label: #f3c8ff;
+  --wc-t-muted: #9090a8;
+  --wc-t-faint: #6a6a80;
+  --wc-t-link: #00f0ff;
+  --wc-t-input: #0b0b10;
+  --wc-t-chip: #1d1d27;
+  --wc-t-btn: #1b1b24;
+  --wc-t-btn-primary: #fcee0a;
+  --wc-t-btn-hover: #00f0ff;
+  --wc-t-btn-border: #ff2bd6;
+  --wc-t-btn-primary-border: #fcee0a;
+  --wc-t-btn-hover-border: #00f0ff;
+  --wc-t-btn-text: #f0f0ff;
+  --wc-t-shadow: rgba(255, 43, 214, .28);
+  --wc-t-radius: 0;
+  --wc-t-radius-sm: 0;
+  --wc-t-heading-case: uppercase;
+  --wc-t-heading-spacing: .06em;
+  /* A magenta notch top-right and bottom-left. */
+  --wc-t-brackets:
+    linear-gradient(var(--wc-t-bracket), var(--wc-t-bracket)) 100% 0 / 26px 3px no-repeat,
+    linear-gradient(var(--wc-t-bracket), var(--wc-t-bracket)) 100% 0 / 3px 26px no-repeat,
+    linear-gradient(var(--wc-t-bracket), var(--wc-t-bracket)) 0 100% / 26px 3px no-repeat,
+    linear-gradient(var(--wc-t-bracket), var(--wc-t-bracket)) 0 100% / 3px 26px no-repeat;
+  --wc-t-invert: invert(1);
+  --wc-t-titlebar: #fcee0a;
+  --wc-t-titlebar-text: #0a0a0d;
+  --wc-t-titlebar-soft: #2a2a10;
+  --wc-t-btn-primary-text: #0a0a0d;
+  --wc-t-btn-hover-text: #0a0a0d;
+  --wc-t-btn-secondary: #111117;
+  --wc-t-btn-secondary-text: #b4b4c8;
+  --wc-t-text-small: #b4b4c8;
+  --wc-t-tint: rgba(255, 43, 214, .07);
+  --wc-t-tint-2: rgba(255, 43, 214, .09);
+  --wc-t-mod: rgba(0, 240, 255, .16);
+  --wc-t-remind: rgba(252, 238, 10, .08);
+  --wc-t-remind-line: rgba(252, 238, 10, .55);
+  --wc-t-critword: #ff3b3b;
+  --wc-t-halo: #ff2bd6;
+  --wc-t-halo-window: #ff2bd6;
+  --wc-t-edge: #000;
+  --wc-t-drop: rgba(0, 0, 0, .7);
+  --wc-t-toggle-on: #2a0f27;
+  --wc-t-toggle-on-border: #ff2bd6;
+  --wc-t-font-head: "WC Chakra Petch", "Segoe UI", sans-serif;
+  --wc-t-font-body: "WC Chakra Petch", "Segoe UI", sans-serif;
+  --wc-t-font-num: "WC Share Tech Mono", Consolas, monospace;
+}
+body.wc-theme-cyberpunk .wc-hit    { --wc-accent: #00f0ff; }
+body.wc-theme-cyberpunk .wc-raise  { --wc-accent: #fcee0a; }
+body.wc-theme-cyberpunk .wc-miss   { --wc-accent: #5b5b6e; }
+body.wc-theme-cyberpunk .wc-crit   { --wc-accent: #ff3b3b; }
+body.wc-theme-cyberpunk .wc-damage { --wc-accent: #ff2bd6; }
+body.wc-theme-cyberpunk .wc-note   { --wc-accent: #9d7bff; }
+body.wc-theme-cyberpunk .wc-card { clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 12px 100%, 0 calc(100% - 12px)); box-shadow: inset 0 0 0 1px #3a3a48; }
+body.wc-theme-cyberpunk .wc-card::before { box-shadow: 0 0 10px var(--wc-accent); }
+/* The clipped corner gets a notch in the outcome color. */
+body.wc-theme-cyberpunk .wc-card::after {
+  content: ""; position: absolute; top: 0; right: 0; width: 22px; height: 22px; pointer-events: none; background: var(--wc-accent);
+  clip-path: polygon(0 0, 6px 0, 100% calc(100% - 6px), 100% 100%, calc(100% - 3px) 100%, calc(100% - 3px) 9px, 4px 3px, 0 3px);
+}
+body.wc-theme-cyberpunk .wc-total { font-size: 2.4em; text-shadow: 2px 0 0 #ff2bd6, -2px 0 0 #00f0ff; }
+body.wc-theme-cyberpunk :is(.wc-chip, .wc-badge) { border: 1px solid #ff2bd6; color: #f3c8ff; text-transform: uppercase; font-family: "WC Share Tech Mono", Consolas, monospace; }
+body.wc-theme-cyberpunk .wc-chip.wc-mod { border-color: #00f0ff; color: #bdfcff; }
+body.wc-theme-cyberpunk .wc-card.wc-card button { clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%); }
+body.wc-theme-cyberpunk .application.wildcard .window-header { border-bottom: 0; }
+
+/* ---------- Western: newsprint cards, letterpress rules, brass nail heads, leather headers ---------- */
+body.wc-theme-western {
+  --wc-t-scheme: light;
+  --wc-t-bg: radial-gradient(circle at 20% 20%, rgba(0, 0, 0, .03) 0 1px, transparent 1px) 0 0 / 9px 9px, linear-gradient(175deg, #f2efe8, #e8e3d9);
+  --wc-t-frame: #e9e3d7;
+  --wc-t-panel: #e7e1d5;
+  --wc-t-line: #8b6a45;
+  --wc-t-line-dim: #cdc1ab;
+  --wc-t-accent: #8a3b1e;
+  --wc-t-accent-hi: #a8461f;
+  --wc-t-glow: #6b2a12;
+  --wc-t-bracket: #8b6a45;
+  --wc-t-text: #2b211a;
+  --wc-t-text-strong: #17110c;
+  --wc-t-text-hi: #3a2414;
+  --wc-t-text-soft: #54453a;
+  --wc-t-label: #4a2a14;
+  --wc-t-muted: #66574a;
+  --wc-t-faint: #95877a;
+  --wc-t-link: #8a3b1e;
+  --wc-t-input: #fbf9f4;
+  --wc-t-chip: #e9e2d3;
+  --wc-t-btn: linear-gradient(180deg, #f7f3ea, #e2d9c7);
+  --wc-t-btn-primary: linear-gradient(180deg, #a2472a, #73301a);
+  --wc-t-btn-hover: linear-gradient(180deg, #c05a33, #86391e);
+  --wc-t-btn-border: #8b6a45;
+  --wc-t-btn-primary-border: #d9a36b;
+  --wc-t-btn-hover-border: #e9be86;
+  --wc-t-btn-text: #3a2414;
+  --wc-t-shadow: rgba(20, 8, 2, .18);
+  --wc-t-radius: 2px;
+  --wc-t-radius-sm: 2px;
+  --wc-t-heading-case: uppercase;
+  --wc-t-heading-spacing: .06em;
+  /* Brass nail heads in the corners. */
+  --wc-t-brackets:
+    radial-gradient(circle, #e9c98c 0 1.5px, #8b6a45 2px 3px, transparent 3.5px) 0 0 / 8px 8px no-repeat,
+    radial-gradient(circle, #e9c98c 0 1.5px, #8b6a45 2px 3px, transparent 3.5px) 100% 0 / 8px 8px no-repeat,
+    radial-gradient(circle, #e9c98c 0 1.5px, #8b6a45 2px 3px, transparent 3.5px) 0 100% / 8px 8px no-repeat,
+    radial-gradient(circle, #e9c98c 0 1.5px, #8b6a45 2px 3px, transparent 3.5px) 100% 100% / 8px 8px no-repeat;
+  --wc-t-invert: none;
+  --wc-t-titlebar: linear-gradient(180deg, #3a2414, #26170d);
+  --wc-t-titlebar-text: #e2b76d;
+  --wc-t-titlebar-soft: #d9b98a;
+  --wc-t-btn-primary-text: #fbefdc;
+  --wc-t-btn-hover-text: #fff6e8;
+  --wc-t-btn-secondary: #efeae0;
+  --wc-t-btn-secondary-text: #54453a;
+  --wc-t-text-small: #54453a;
+  --wc-t-tint: rgba(139, 106, 69, .10);
+  --wc-t-tint-2: rgba(139, 106, 69, .12);
+  --wc-t-mod: rgba(196, 142, 22, .20);
+  --wc-t-remind: rgba(138, 59, 30, .08);
+  --wc-t-remind-line: rgba(138, 59, 30, .45);
+  --wc-t-critword: #c0391b;
+  --wc-t-halo: transparent;
+  --wc-t-halo-window: transparent;
+  --wc-t-edge: #26170d;
+  --wc-t-drop: rgba(20, 8, 2, .45);
+  --wc-t-toggle-on: #73301a;
+  --wc-t-toggle-on-border: #d9a36b;
+  --wc-t-toggle-on-text: #fbefdc;
+  --wc-t-font-head: "WC Rye", Georgia, serif;
+  --wc-t-font-body: "WC Old Standard TT", Georgia, serif;
+  --wc-t-font-num: "WC Rye", Georgia, serif;
+  --wc-t-head-weight: 400;
+  --wc-t-num-weight: 400;
+}
+body.wc-theme-western .wc-hit    { --wc-accent: #3f6688; }
+body.wc-theme-western .wc-raise  { --wc-accent: #c48e16; }
+body.wc-theme-western .wc-miss   { --wc-accent: #9a8c7c; }
+body.wc-theme-western .wc-crit   { --wc-accent: #c0391b; }
+body.wc-theme-western .wc-damage { --wc-accent: #7a2e14; }
+body.wc-theme-western .wc-note   { --wc-accent: #5d7a4a; }
+body.wc-theme-western .wc-card { border: 3px double #8b6a45; padding-top: 12px; box-shadow: 0 2px 0 rgba(0, 0, 0, .18); }
+body.wc-theme-western .wc-card::before { inset: 0 0 auto 0; width: auto; height: 4px; }
+body.wc-theme-western .wc-card::after { content: ""; position: absolute; inset: 3px; pointer-events: none; background: var(--wc-t-brackets); }
+body.wc-theme-western .wc-verdict small { font-style: italic; }
+body.wc-theme-western :is(.wc-chip, .wc-badge) { background: #f7f3ea; font-style: italic; }
+body.wc-theme-western .application.wildcard .window-header { border-bottom: 0; outline: 1px dashed rgba(226, 183, 109, .55); outline-offset: -5px; }
+
+/* ---------- Modern: white, charcoal and signal orange, monospace numbers ---------- */
+body.wc-theme-modern {
+  --wc-t-scheme: light;
+  --wc-t-bg: #e1e4e8;
+  --wc-t-frame: #cbd0d6;
+  --wc-t-panel: #d5d9de;
+  --wc-t-line: #bcc2cb;
+  --wc-t-line-dim: #cdd2d9;
+  --wc-t-accent: #ff5a1f;
+  --wc-t-accent-hi: #e8490f;
+  --wc-t-glow: #0b0d10;
+  --wc-t-bracket: #ff5a1f;
+  --wc-t-text: #1e2329;
+  --wc-t-text-strong: #0b0d10;
+  --wc-t-text-hi: #1e2329;
+  --wc-t-text-soft: #4b5563;
+  --wc-t-label: #30363f;
+  --wc-t-muted: #5b6472;
+  --wc-t-faint: #8a929e;
+  --wc-t-link: #c2410c;
+  --wc-t-input: #eceef1;
+  --wc-t-chip: #d3d7dd;
+  --wc-t-btn: #eceef1;
+  --wc-t-btn-primary: #16181d;
+  --wc-t-btn-hover: #ff5a1f;
+  --wc-t-btn-border: #c7ccd4;
+  --wc-t-btn-primary-border: #16181d;
+  --wc-t-btn-hover-border: #ff5a1f;
+  --wc-t-btn-text: #1e2329;
+  --wc-t-shadow: rgba(16, 24, 40, .08);
+  --wc-t-radius: 6px;
+  --wc-t-radius-sm: 4px;
+  --wc-t-heading-case: none;
+  --wc-t-heading-spacing: -.01em;
+  --wc-t-brackets: none;
+  --wc-t-invert: none;
+  --wc-t-titlebar: #16181d;
+  --wc-t-titlebar-text: #ffffff;
+  --wc-t-titlebar-soft: #c7ccd4;
+  --wc-t-btn-primary-text: #ffffff;
+  --wc-t-btn-hover-text: #111111;
+  --wc-t-btn-secondary: #e0e3e8;
+  --wc-t-btn-secondary-text: #4b5563;
+  --wc-t-text-small: #4b5563;
+  --wc-t-tint: rgba(16, 24, 40, .04);
+  --wc-t-tint-2: rgba(16, 24, 40, .05);
+  --wc-t-mod: #f3ded4;
+  --wc-t-remind: #f3ded4;
+  --wc-t-remind-line: #ffb899;
+  --wc-t-critword: #dc2626;
+  --wc-t-halo: transparent;
+  --wc-t-halo-window: transparent;
+  --wc-t-edge: #cdd2d9;
+  --wc-t-drop: rgba(16, 24, 40, .18);
+  --wc-t-toggle-on: #16181d;
+  --wc-t-toggle-on-border: #16181d;
+  --wc-t-toggle-on-text: #ffffff;
+  --wc-t-font-head: "WC Inter Tight", "WC Inter", "Segoe UI", sans-serif;
+  --wc-t-font-body: "WC Inter", "Segoe UI", sans-serif;
+  --wc-t-font-num: "WC IBM Plex Mono", Consolas, monospace;
+  --wc-t-head-weight: 800;
+  --wc-t-num-weight: 600;
+}
+body.wc-theme-modern .wc-hit    { --wc-accent: #2563eb; }
+body.wc-theme-modern .wc-raise  { --wc-accent: #ff5a1f; }
+body.wc-theme-modern .wc-miss   { --wc-accent: #9aa1ab; }
+body.wc-theme-modern .wc-crit   { --wc-accent: #dc2626; }
+body.wc-theme-modern .wc-damage { --wc-accent: #0f766e; }
+body.wc-theme-modern .wc-note   { --wc-accent: #6d28d9; }
+body.wc-theme-modern .wc-card { padding-top: 13px; box-shadow: inset 0 0 0 1px #c6ccd4, 0 1px 2px rgba(16, 24, 40, .10); }
+body.wc-theme-modern .wc-card::before { inset: 0 0 auto 0; width: auto; height: 3px; }
+/* A small case-file tab in the bottom-right corner (the top-right is the GM's adjust icon). */
+body.wc-theme-modern .wc-card::after {
+  content: "WC"; position: absolute; bottom: 6px; right: 8px; pointer-events: none;
+  font: 600 9px/1 "WC IBM Plex Mono", Consolas, monospace; letter-spacing: .08em; color: #8a929e;
+  padding: 2px 5px; border: 1px solid #c6ccd4; border-radius: 3px;
+}
+body.wc-theme-modern .wc-total { letter-spacing: -.04em; }
+body.wc-theme-modern .wc-raise .wc-total { color: #e8490f; }
+body.wc-theme-modern .wc-card :is(.wc-sub, .wc-chip, .wc-badge) { font-family: "WC IBM Plex Mono", Consolas, monospace; }
+body.wc-theme-modern :is(.wc-chip, .wc-badge) { background: #eceef1; font-size: .78em; }
+body.wc-theme-modern .wc-chip.wc-mod { border-color: #ffb899; color: #9a3412; }
+body.wc-theme-modern .application.wildcard .window-header { border-bottom: 0; }
+body.wc-theme-modern .application.wildcard .window-title::before { content: ""; display: inline-block; width: 8px; height: 8px; background: #ff5a1f; margin-right: 9px; vertical-align: 1px; }
+
+/* ---------- Dark Fantasy: grim and perilous. Soot, moss, tarnished gold and old blood; woodcut-framed cards with thorns ---------- */
+body.wc-theme-darkfantasy {
+  --wc-t-scheme: dark;
+  --wc-t-bg: radial-gradient(ellipse at 50% 0%, rgba(214, 150, 70, .08), transparent 60%), repeating-linear-gradient(35deg, rgba(255, 255, 255, .014) 0 1px, transparent 1px 4px), repeating-linear-gradient(-55deg, rgba(0, 0, 0, .18) 0 1px, transparent 1px 5px), linear-gradient(180deg, #1f211c, #151612);
+  --wc-t-frame: #171814;
+  --wc-t-panel: #1a1b17;
+  --wc-t-line: #4f4c3a;
+  --wc-t-line-dim: #2f302a;
+  --wc-t-accent: #7a1c16;
+  --wc-t-accent-hi: #9b2a1f;
+  --wc-t-glow: #e2a64a;
+  --wc-t-bracket: #a88a4a;
+  --wc-t-text: #d8d3c4;
+  --wc-t-text-strong: #efe9d7;
+  --wc-t-text-hi: #ddd6c2;
+  --wc-t-text-soft: #b2ad9c;
+  --wc-t-label: #c9b27a;
+  --wc-t-muted: #959081;
+  --wc-t-faint: #6f6b5f;
+  --wc-t-link: #c9b27a;
+  --wc-t-input: #11120f;
+  --wc-t-chip: #23251f;
+  --wc-t-btn: linear-gradient(180deg, #2c2e27, #1b1c18);
+  --wc-t-btn-primary: linear-gradient(180deg, #86231a, #4f120d);
+  --wc-t-btn-hover: linear-gradient(180deg, #a3301f, #62170f);
+  --wc-t-btn-border: #4f4c3a;
+  --wc-t-btn-primary-border: #a88a4a;
+  --wc-t-btn-hover-border: #c9b27a;
+  --wc-t-btn-text: #ddd6c2;
+  --wc-t-shadow: rgba(0, 0, 0, .5);
+  --wc-t-radius: 1px;
+  --wc-t-radius-sm: 1px;
+  --wc-t-heading-case: none;
+  --wc-t-heading-spacing: .02em;
+  /* Gold thorns in the four corners. */
+  --wc-t-brackets:
+    linear-gradient(135deg, var(--wc-t-bracket) 0 45%, transparent 46%) 0 0 / 12px 12px no-repeat,
+    linear-gradient(225deg, var(--wc-t-bracket) 0 45%, transparent 46%) 100% 0 / 12px 12px no-repeat,
+    linear-gradient(45deg, var(--wc-t-bracket) 0 45%, transparent 46%) 0 100% / 12px 12px no-repeat,
+    linear-gradient(315deg, var(--wc-t-bracket) 0 45%, transparent 46%) 100% 100% / 12px 12px no-repeat;
+  --wc-t-invert: invert(1);
+  --wc-t-titlebar: linear-gradient(180deg, #24261f, #161712);
+  --wc-t-titlebar-text: #c9b27a;
+  --wc-t-titlebar-soft: #b2ad9c;
+  --wc-t-btn-primary-text: #f2e6cc;
+  --wc-t-btn-hover-text: #fff3dc;
+  --wc-t-btn-secondary: #161712;
+  --wc-t-btn-secondary-text: #b2ad9c;
+  --wc-t-text-small: #b2ad9c;
+  --wc-t-tint: rgba(122, 28, 22, .10);
+  --wc-t-tint-2: rgba(122, 28, 22, .12);
+  --wc-t-mod: rgba(95, 125, 102, .22);
+  --wc-t-remind: rgba(122, 28, 22, .15);
+  --wc-t-remind-line: rgba(168, 138, 74, .55);
+  --wc-t-critword: #c45a24;
+  --wc-t-halo: #e2a64a;
+  --wc-t-halo-window: #000;
+  --wc-t-edge: #000;
+  --wc-t-drop: rgba(0, 0, 0, .75);
+  --wc-t-toggle-on: #3b1410;
+  --wc-t-toggle-on-border: #a88a4a;
+  --wc-t-toggle-on-text: #f2e6cc;
+  --wc-t-font-head: "WC Grenze Gotisch", Georgia, serif;
+  --wc-t-font-body: "WC Alegreya", Georgia, serif;
+  --wc-t-font-num: "WC Grenze", Georgia, serif;
+}
+body.wc-theme-darkfantasy .wc-hit    { --wc-accent: #a9a58f; }
+body.wc-theme-darkfantasy .wc-raise  { --wc-accent: #e2a64a; }
+body.wc-theme-darkfantasy .wc-miss   { --wc-accent: #4f5047; }
+body.wc-theme-darkfantasy .wc-crit   { --wc-accent: #c45a24; }
+body.wc-theme-darkfantasy .wc-damage { --wc-accent: #8f2219; }
+body.wc-theme-darkfantasy .wc-note   { --wc-accent: #5f7d66; }
+/* The woodcut frame: a heavy ink border, a thin tarnished-gold rule inside, gold thorns in the corners. */
+body.wc-theme-darkfantasy .wc-card {
+  border: 2px solid #050505; padding-left: 16px;
+  box-shadow: inset 0 0 0 3px #1f211c, inset 0 0 0 4px #6e5f38, inset 0 0 30px rgba(0, 0, 0, .55), 0 3px 8px rgba(0, 0, 0, .5);
+}
+body.wc-theme-darkfantasy .wc-card::before { inset: 4px auto 4px 4px; width: 3px; }
+body.wc-theme-darkfantasy .wc-card::after { content: ""; position: absolute; inset: 4px; pointer-events: none; background: var(--wc-t-brackets); }
+body.wc-theme-darkfantasy .wc-head strong { font-size: 1.15em; }
+body.wc-theme-darkfantasy .wc-verdict { font-size: 1.35em; }
+body.wc-theme-darkfantasy .wc-total { color: #ece6d4; text-shadow: 0 0 16px rgba(226, 166, 74, .30); }
+body.wc-theme-darkfantasy .wc-raise .wc-total { color: #e2a64a; text-shadow: 0 0 18px rgba(226, 140, 40, .55); }
+body.wc-theme-darkfantasy .wc-damage .wc-total { color: #c8463a; }
+body.wc-theme-darkfantasy :is(.wc-chip, .wc-badge) { background: transparent; border: 1px solid #4f4c3a; border-left: 3px solid #6e5f38; border-radius: 0; color: #c9b27a; }
+body.wc-theme-darkfantasy .wc-chip.wc-mod { border-left-color: #5f7d66; color: #bcd0bf; }
+body.wc-theme-darkfantasy.wc-theme-darkfantasy.wc-theme-darkfantasy .wc-card.wc-card button { font-family: "WC Alegreya SC", Georgia, serif; letter-spacing: .08em; }
+body.wc-theme-darkfantasy .application.wildcard .window-header { border-bottom: 1px solid #6e5f38; box-shadow: 0 1px 0 #050505; }
+body.wc-theme-darkfantasy .application.wildcard .window-title { font-size: 1.15em; }
+body.wc-theme-darkfantasy .application.wildcard .wc-dialog .wc-tgh { font-family: "WC Alegreya SC", Georgia, serif; color: #a88a4a; letter-spacing: .14em; text-transform: none; opacity: 1; }
+
+/* ---------- Supers: a serious comic. Muted inks on aged paper, ink outlines, short shadows, fine halftone ---------- */
+body.wc-theme-supers {
+  --wc-t-scheme: light;
+  --wc-t-bg: radial-gradient(circle, rgba(20, 28, 44, .07) 1px, transparent 1.4px) 0 0 / 6px 6px, linear-gradient(180deg, #e3dfd5, #d8d3c7);
+  --wc-t-frame: #cfcabd;
+  --wc-t-panel: #d6d1c5;
+  --wc-t-line: #1b2130;
+  --wc-t-line-dim: #a9a597;
+  --wc-t-accent: #9e2f2a;
+  --wc-t-accent-hi: #2c4a7a;
+  --wc-t-glow: #1b2130;
+  --wc-t-bracket: #1b2130;
+  --wc-t-text: #1d212b;
+  --wc-t-text-strong: #12151c;
+  --wc-t-text-hi: #1b2130;
+  --wc-t-text-soft: #3d4350;
+  --wc-t-label: #1b2130;
+  --wc-t-muted: #4c5260;
+  --wc-t-faint: #7d808a;
+  --wc-t-link: #2c4a7a;
+  --wc-t-input: #ebe8e0;
+  --wc-t-chip: #ebe8e0;
+  --wc-t-btn: #ebe8e0;
+  --wc-t-btn-primary: #9e2f2a;
+  --wc-t-btn-hover: #d9b45a;
+  --wc-t-btn-border: #1b2130;
+  --wc-t-btn-primary-border: #1b2130;
+  --wc-t-btn-hover-border: #1b2130;
+  --wc-t-btn-text: #1b2130;
+  --wc-t-shadow: rgba(10, 14, 22, .25);
+  --wc-t-radius: 2px;
+  --wc-t-radius-sm: 2px;
+  --wc-t-heading-case: uppercase;
+  --wc-t-heading-spacing: .05em;
+  --wc-t-brackets: none;
+  --wc-t-invert: none;
+  --wc-t-titlebar: radial-gradient(circle, rgba(255, 255, 255, .10) 1.2px, transparent 1.6px) 0 0 / 6px 6px, #2c4a7a;
+  --wc-t-titlebar-text: #f4efe4;
+  --wc-t-titlebar-soft: #c9d3e6;
+  --wc-t-btn-primary-text: #f4efe4;
+  --wc-t-btn-hover-text: #1b2130;
+  --wc-t-btn-secondary: #d0cbbf;
+  --wc-t-btn-secondary-text: #3d4350;
+  --wc-t-text-small: #3d4350;
+  --wc-t-tint: rgba(44, 74, 122, .07);
+  --wc-t-tint-2: rgba(44, 74, 122, .08);
+  --wc-t-mod: rgba(217, 180, 90, .55);
+  --wc-t-remind: rgba(217, 180, 90, .25);
+  --wc-t-remind-line: #1b2130;
+  --wc-t-critword: #c8692c;
+  --wc-t-halo: transparent;
+  --wc-t-halo-window: transparent;
+  --wc-t-edge: #1b2130;
+  --wc-t-drop: rgba(10, 14, 22, .45);
+  --wc-t-toggle-on: #2c4a7a;
+  --wc-t-toggle-on-border: #1b2130;
+  --wc-t-toggle-on-text: #f4efe4;
+  --wc-t-font-head: "WC Bebas Neue", Impact, sans-serif;
+  --wc-t-font-body: "WC Barlow", "Segoe UI", sans-serif;
+  --wc-t-font-num: "WC Bebas Neue", Impact, sans-serif;
+  --wc-t-head-weight: 400;
+  --wc-t-num-weight: 400;
+}
+body.wc-theme-supers .wc-hit    { --wc-accent: #2c4a7a; }
+body.wc-theme-supers .wc-raise  { --wc-accent: #d9b45a; }
+body.wc-theme-supers .wc-miss   { --wc-accent: #7d808a; }
+body.wc-theme-supers .wc-crit   { --wc-accent: #c8692c; }
+body.wc-theme-supers .wc-damage { --wc-accent: #9e2f2a; }
+body.wc-theme-supers .wc-note   { --wc-accent: #5b4a7d; }
+/* Each card is a comic panel: ink outline, a short hard shadow, halftone fading in from the right. */
+body.wc-theme-supers .wc-card { border: 2px solid #1b2130; box-shadow: 3px 3px 0 rgba(10, 14, 22, .85); }
+body.wc-theme-supers .wc-card::before { box-shadow: 1px 0 0 #1b2130; }
+body.wc-theme-supers .wc-card::after {
+  content: ""; position: absolute; top: 0; right: 0; bottom: 0; width: 90px; pointer-events: none;
+  background: radial-gradient(circle, rgba(27, 33, 48, .13) 1.2px, transparent 1.6px) 0 0 / 6px 6px;
+  -webkit-mask: linear-gradient(90deg, transparent, #000); mask: linear-gradient(90deg, transparent, #000);
+}
+/* The name sits in a caption box. */
+body.wc-theme-supers .wc-head strong { align-self: flex-start; display: inline-block; background: #d9b45a; border: 1.5px solid #1b2130; padding: 1px 8px 0; font-size: 1.15em; letter-spacing: .08em; color: #1b2130; }
+body.wc-theme-supers .wc-card .wc-sub { font-family: "WC Barlow Condensed", "Segoe UI", sans-serif; font-weight: 600; text-transform: uppercase; letter-spacing: .07em; }
+body.wc-theme-supers .wc-total { font-size: 2.6em; letter-spacing: .02em; }
+body.wc-theme-supers .wc-raise .wc-total { color: #b48a2c; }
+body.wc-theme-supers .wc-damage .wc-total { color: #9e2f2a; }
+body.wc-theme-supers .wc-verdict { font-size: 1.45em; letter-spacing: .06em; }
+body.wc-theme-supers :is(.wc-verdict small, .wc-shotverdict small) { font-family: "WC Barlow Condensed", "Segoe UI", sans-serif; font-weight: 600; text-transform: uppercase; letter-spacing: .07em; }
+body.wc-theme-supers :is(.wc-chip, .wc-badge) { background: #ebe8e0; border: 1.5px solid #1b2130; color: #1b2130; font-family: "WC Barlow Condensed", "Segoe UI", sans-serif; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
+body.wc-theme-supers .wc-chip.wc-mod { background: #d9b45a; }
+body.wc-theme-supers.wc-theme-supers.wc-theme-supers .wc-card.wc-card button {
+  border-width: 1.5px !important; font-family: "WC Barlow Condensed", "Segoe UI", sans-serif; font-weight: 700; letter-spacing: .06em; font-size: 1em;
+  box-shadow: 2px 2px 0 rgba(10, 14, 22, .85) !important;
+}
+body.wc-theme-supers.wc-theme-supers.wc-theme-supers .wc-card.wc-card button.wc-secondary { box-shadow: none !important; }
+body.wc-theme-supers .application.wildcard { border: 2px solid #1b2130; box-shadow: 5px 5px 0 rgba(10, 14, 22, .55); }
+body.wc-theme-supers .application.wildcard .window-header { border-bottom: 2px solid #1b2130; }
+body.wc-theme-supers .application.wildcard .window-title { font-size: 1.3em; letter-spacing: .08em; }
+body.wc-theme-supers .application.wildcard .wc-dialog .wc-tgh { color: #9e2f2a; font-size: .95em; letter-spacing: .1em; opacity: 1; }
+body.wc-theme-supers .application.wildcard :is(.form-footer, footer) button, body.wc-theme-supers .application.wildcard button.wc-qm-btn {
+  font-family: "WC Barlow Condensed", "Segoe UI", sans-serif; border-width: 1.5px; box-shadow: 2px 2px 0 rgba(10, 14, 22, .85);
+}
+
+/* Supers dialogs: a darker halftone page with the option groups and the stats box as comic panels,
+   each group titled with a small navy caption. */
+body.wc-theme-supers .application.wildcard .window-content {
+  background: radial-gradient(circle, rgba(20, 28, 44, .09) 1px, transparent 1.4px) 0 0 / 6px 6px, #cfcabd;
+}
+body.wc-theme-supers .application.wildcard .wc-dialog .wc-tgroup {
+  background: #ebe8e0; border: 1.5px solid #1b2130; border-radius: 2px; padding: 7px 9px 9px; box-shadow: 2px 2px 0 rgba(10, 14, 22, .75);
+}
+body.wc-theme-supers .application.wildcard .wc-dialog .wc-tgh {
+  align-self: flex-start; background: #2c4a7a; color: #f4efe4; border: 1.5px solid #1b2130; padding: 1px 8px 0; margin: -2px 0 2px; font-size: .9em;
+}
+body.wc-theme-supers .application.wildcard .wc-stats { background: #ebe8e0; border: 1.5px solid #1b2130; border-radius: 2px; box-shadow: 2px 2px 0 rgba(10, 14, 22, .75); }
+body.wc-theme-supers .application.wildcard :is(input[type=text], input[type=number], input:not([type]), select, textarea) { border-width: 1.5px; box-shadow: inset 1px 1px 0 rgba(10, 14, 22, .12); }
+body.wc-theme-supers .application.wildcard .wc-dialog label.wc-check.wc-tog { border-width: 1.5px; }
+body.wc-theme-supers .application.wildcard .wc-dialog label.wc-tog:has(input:checked) { box-shadow: 2px 2px 0 rgba(10, 14, 22, .75); }
+
+/* ---------- Heroic Fantasy: D&D, Pathfinder and The One Ring. Vellum in a tooled-leather binding, oxblood ink,
+   gold-leaf double rules with gold studs, forest-green main button. Sits beside the older Fantasy theme for comparison. ---------- */
+body.wc-theme-heroic {
+  --wc-t-scheme: light;
+  --wc-t-bg: radial-gradient(ellipse at 25% 15%, rgba(255, 251, 238, .75), transparent 55%), radial-gradient(ellipse at 85% 95%, rgba(168, 118, 58, .20), transparent 55%), linear-gradient(180deg, #f2e5c8, #e6d3ab);
+  --wc-t-frame: #e9d9b4;
+  --wc-t-panel: #ecdcb8;
+  --wc-t-line: #a8844a;
+  --wc-t-line-dim: #cfb98c;
+  --wc-t-accent: #8a1e12;
+  --wc-t-accent-hi: #8a1e12;
+  --wc-t-glow: #2a1a0e;
+  --wc-t-bracket: #c9a14a;
+  --wc-t-text: #3a2a1a;
+  --wc-t-text-strong: #2a1a0e;
+  --wc-t-text-hi: #2a1a0e;
+  --wc-t-text-soft: #5a4630;
+  --wc-t-label: #7a2214;
+  --wc-t-muted: #6e583c;
+  --wc-t-faint: #9a8462;
+  --wc-t-link: #7a1a0e;
+  --wc-t-input: #f8f0dd;
+  --wc-t-chip: #f6ecd2;
+  --wc-t-btn: linear-gradient(180deg, #f6ebd2, #e4d0a6);
+  --wc-t-btn-primary: linear-gradient(180deg, #3a7249, #22472c);
+  --wc-t-btn-hover: linear-gradient(180deg, #9e2c19, #6a160c);
+  --wc-t-btn-border: #a8844a;
+  --wc-t-btn-primary-border: #c9a14a;
+  --wc-t-btn-hover-border: #e8c870;
+  --wc-t-btn-text: #3a2414;
+  --wc-t-shadow: rgba(60, 30, 8, .14);
+  --wc-t-radius: 3px;
+  --wc-t-radius-sm: 2px;
+  --wc-t-heading-case: none;
+  --wc-t-heading-spacing: .03em;
+  /* Gold studs, ringed in brown, in the four corners. */
+  --wc-t-brackets:
+    radial-gradient(circle, var(--wc-t-bracket) 0 2.5px, #6e4e24 3px 3.5px, transparent 4px) 0 0 / 10px 10px no-repeat,
+    radial-gradient(circle, var(--wc-t-bracket) 0 2.5px, #6e4e24 3px 3.5px, transparent 4px) 100% 0 / 10px 10px no-repeat,
+    radial-gradient(circle, var(--wc-t-bracket) 0 2.5px, #6e4e24 3px 3.5px, transparent 4px) 0 100% / 10px 10px no-repeat,
+    radial-gradient(circle, var(--wc-t-bracket) 0 2.5px, #6e4e24 3px 3.5px, transparent 4px) 100% 100% / 10px 10px no-repeat;
+  --wc-t-invert: none;
+  --wc-t-titlebar: linear-gradient(180deg, #52301b, #2e190d);
+  --wc-t-titlebar-text: #e8c870;
+  --wc-t-titlebar-soft: #d9bd84;
+  --wc-t-btn-primary-text: #f8eed4;
+  --wc-t-btn-hover-text: #fff5de;
+  --wc-t-btn-secondary: #efe2c2;
+  --wc-t-btn-secondary-text: #5a4630;
+  --wc-t-text-small: #5a4630;
+  --wc-t-tint: rgba(201, 161, 74, .14);
+  --wc-t-tint-2: rgba(201, 161, 74, .16);
+  --wc-t-mod: #e1ead2;
+  --wc-t-remind: rgba(138, 30, 18, .07);
+  --wc-t-remind-line: rgba(138, 30, 18, .40);
+  --wc-t-critword: #b4471c;
+  --wc-t-halo: transparent;
+  --wc-t-halo-window: transparent;
+  --wc-t-edge: #6e4e24;
+  --wc-t-drop: rgba(30, 14, 4, .45);
+  --wc-t-toggle-on: #2f5a3a;
+  --wc-t-toggle-on-border: #c9a14a;
+  --wc-t-toggle-on-text: #f8eed4;
+  --wc-t-font-head: "WC Cinzel", Georgia, serif;
+  --wc-t-font-body: "WC Crimson Pro", Georgia, serif;
+  --wc-t-font-num: "WC Crimson Pro", Georgia, serif;   /* Cinzel's "1" reads as a capital I, so totals use Crimson Pro */
+}
+body.wc-theme-heroic .wc-hit    { --wc-accent: #6f7f45; }
+body.wc-theme-heroic .wc-raise  { --wc-accent: #c9a14a; }
+body.wc-theme-heroic .wc-miss   { --wc-accent: #9a8a70; }
+body.wc-theme-heroic .wc-crit   { --wc-accent: #b4471c; }
+body.wc-theme-heroic .wc-damage { --wc-accent: #8a1e12; }
+body.wc-theme-heroic .wc-note   { --wc-accent: #3f6a7a; }
+/* An illuminated page: brown edge, then a double gold-leaf rule inside, gold studs in the corners. */
+body.wc-theme-heroic .wc-card {
+  padding-left: 20px; font-size: 1.04em;
+  box-shadow: inset 0 0 0 1px #6e4e24, inset 0 0 0 3px #f2e5c8, inset 0 0 0 4px #c9a14a, inset 0 0 0 6px #f2e5c8, inset 0 0 0 7px rgba(201, 161, 74, .45), 0 2px 6px rgba(30, 14, 4, .25);
+}
+body.wc-theme-heroic .wc-card::before { inset: 8px auto 8px 8px; width: 4px; box-shadow: 1px 0 0 rgba(255, 250, 235, .6); }
+body.wc-theme-heroic .wc-card::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: var(--wc-t-brackets); }
+body.wc-theme-heroic .wc-head strong { color: #7a1a0e; font-size: 1.1em; }
+body.wc-theme-heroic .wc-sub { font-style: italic; }
+body.wc-theme-heroic .wc-total { font-size: 2.5em; font-variant-numeric: lining-nums tabular-nums; }
+body.wc-theme-heroic .wc-raise .wc-total { color: #946512; text-shadow: 0 1px 0 #fff6d8, 0 0 10px rgba(201, 161, 74, .45); }
+body.wc-theme-heroic .wc-damage .wc-total { color: #8a1e12; }
+body.wc-theme-heroic :is(.wc-chip, .wc-badge) { background: #f6ecd2; border-color: #a8844a; color: #4a2a14; border-radius: 10px; }
+body.wc-theme-heroic .wc-chip.wc-mod { background: #e1ead2; border-color: #3a7249; color: #1e4128; }
+body.wc-theme-heroic.wc-theme-heroic.wc-theme-heroic .wc-card.wc-card button { font-family: "WC Cinzel", Georgia, serif; letter-spacing: .05em; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5) !important; }
+body.wc-theme-heroic .application.wildcard { border: 1px solid #160a03; box-shadow: 0 0 0 2px #6e4e24, 0 0 0 3px #1a0d05, 0 14px 32px rgba(30, 14, 4, .5); }
+body.wc-theme-heroic .application.wildcard .window-header { border-bottom: 2px solid #c9a14a; box-shadow: inset 0 0 0 3px #3a2214, inset 0 0 0 4px rgba(232, 200, 112, .30); }
+body.wc-theme-heroic .application.wildcard .wc-dialog .wc-tgh { font-family: "WC Cinzel", Georgia, serif; color: #7a1a0e; letter-spacing: .1em; opacity: 1; }
+body.wc-theme-heroic .application.wildcard .wc-dialog label.wc-tog { border-radius: 12px; }
+
+/* ---------- Light Side (after Edge of the Empire): a grown-up Star Wars feel. Worn, grimy printouts clipped
+   to a gunmetal board, console title bars with indicator lamps, and the only glow is the hologram: every total sits
+   in a dark projector window in pale blue (amber on a raise, red on damage). Muted colors, nothing rounded or cute. ---------- */
+body.wc-theme-lightside {
+  --wc-t-scheme: light;
+  --wc-t-bg: radial-gradient(ellipse at 85% 15%, rgba(120, 100, 70, .10), transparent 40%), radial-gradient(ellipse at 10% 95%, rgba(90, 80, 60, .12), transparent 45%), repeating-linear-gradient(0deg, rgba(0, 0, 0, .02) 0 1px, transparent 1px 3px), linear-gradient(180deg, #eeeae1, #e2ddd2);
+  --wc-t-frame: #d9d5cb;
+  --wc-t-panel: #e5e1d7;
+  --wc-t-line: #a9a397;
+  --wc-t-line-dim: #cbc6bb;
+  --wc-t-accent: #7a2418;
+  --wc-t-accent-hi: #7a2418;
+  --wc-t-glow: #9fdbe6;
+  --wc-t-bracket: #4a5056;
+  --wc-t-text: #2a2724;
+  --wc-t-text-strong: #1d1b19;
+  --wc-t-text-hi: #1d1b19;
+  --wc-t-text-soft: #4a4540;
+  --wc-t-label: #6e2418;
+  --wc-t-muted: #5d5750;
+  --wc-t-faint: #8d877e;
+  --wc-t-link: #6e2418;
+  --wc-t-input: #f6f3ec;
+  --wc-t-chip: #e3ded3;
+  --wc-t-btn: linear-gradient(180deg, #d9d6cf, #b9b6ae);
+  --wc-t-btn-primary: linear-gradient(180deg, #83281b, #5b1a11);
+  --wc-t-btn-hover: linear-gradient(180deg, #2c3337, #1c2124);
+  --wc-t-btn-border: #6f6b64;
+  --wc-t-btn-primary-border: #3e0f09;
+  --wc-t-btn-hover-border: #7fc6d3;
+  --wc-t-btn-text: #1d1b19;
+  --wc-t-shadow: rgba(0, 0, 0, .18);
+  --wc-t-radius: 2px;
+  --wc-t-radius-sm: 2px;
+  --wc-t-heading-case: uppercase;
+  --wc-t-heading-spacing: .07em;
+  /* The metal clip that holds the printout, at the top centre (the GM's adjust icon is top right). */
+  --wc-t-brackets: linear-gradient(180deg, #5c6268, #33373b) 50% 0 / 54px 6px no-repeat;
+  --wc-t-invert: none;
+  --wc-t-titlebar: linear-gradient(180deg, #43484d, #2c3034);
+  --wc-t-titlebar-text: #e9e6df;
+  --wc-t-titlebar-soft: #b9bcbf;
+  --wc-t-btn-primary-text: #f6eee4;
+  --wc-t-btn-hover-text: #a9e3ed;
+  --wc-t-btn-secondary: #e3ded3;
+  --wc-t-btn-secondary-text: #4a4540;
+  --wc-t-text-small: #4a4540;
+  --wc-t-tint: rgba(60, 69, 75, .07);
+  --wc-t-tint-2: rgba(60, 69, 75, .09);
+  --wc-t-mod: #1b2226;
+  --wc-t-remind: rgba(122, 36, 24, .06);
+  --wc-t-remind-line: rgba(122, 36, 24, .40);
+  --wc-t-critword: #c4452f;
+  --wc-t-halo: transparent;
+  --wc-t-halo-window: transparent;
+  --wc-t-edge: #1c1f22;
+  --wc-t-drop: rgba(0, 0, 0, .45);
+  --wc-t-toggle-on: #1b2226;
+  --wc-t-toggle-on-border: #3c454b;
+  --wc-t-toggle-on-text: #cfeef3;
+  --wc-t-head-weight: 700;
+  --wc-t-num-weight: 400;
+  --wc-t-font-head: "WC Saira Condensed", "Arial Narrow", sans-serif;
+  --wc-t-font-body: "WC Barlow", Arial, sans-serif;
+  --wc-t-font-num: "WC Share Tech Mono", "Consolas", monospace;
+}
+body.wc-theme-lightside .wc-hit    { --wc-accent: #5f8ea3; }
+body.wc-theme-lightside .wc-raise  { --wc-accent: #d99a3a; }
+body.wc-theme-lightside .wc-miss   { --wc-accent: #8d8a84; }
+body.wc-theme-lightside .wc-crit   { --wc-accent: #c4452f; }
+body.wc-theme-lightside .wc-damage { --wc-accent: #7a2418; }
+body.wc-theme-lightside .wc-note   { --wc-accent: #6f7559; }
+/* The board: messages that hold a card become a gunmetal plate, so the printout sits on metal. */
+body.wc-theme-lightside .chat-message:has(.wc-card) {
+  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .018) 0 1px, transparent 1px 3px), linear-gradient(180deg, #3d4247, #2b2f33);
+  border-color: #1c1f22; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08);
+}
+body.wc-theme-lightside .chat-message:has(.wc-card) :is(.message-header, .message-sender, .message-timestamp, .message-metadata a, .message-header a) { color: #c9c6be; }
+/* A worn printout: grimy edge, the outcome color as a foot along the bottom, a metal clip on top. */
+body.wc-theme-lightside .wc-card {
+  padding: 12px 12px 15px; margin-top: 3px;
+  box-shadow: inset 0 0 0 1px #9d978a, inset 0 0 0 2px rgba(255, 255, 255, .5), inset 0 0 18px rgba(90, 75, 50, .16), 0 2px 0 #15181a, 0 4px 10px rgba(0, 0, 0, .4);
+}
+body.wc-theme-lightside .wc-card::before { inset: auto 0 0 0; width: auto; height: 5px; }
+body.wc-theme-lightside .wc-card.wc-crit::before { height: 6px; background: repeating-linear-gradient(-45deg, #c9a23a 0 6px, #26292c 6px 12px); }
+body.wc-theme-lightside .wc-card::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: var(--wc-t-brackets); }
+/* The name in a charcoal hexagonal tab. */
+body.wc-theme-lightside .wc-head strong {
+  align-self: flex-start; background: #26292c; color: #eeeae1; padding: 3px 14px; margin-bottom: 3px; letter-spacing: .1em;
+  clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 8px 100%, 0 50%);
+}
+body.wc-theme-lightside .wc-verdict { font-size: 1.3em; letter-spacing: .05em; }
+/* The hologram: a dark projector window with faint scan lines. */
+body.wc-theme-lightside :is(.wc-total, .wc-shottotal) {
+  display: inline-block; font-size: 1.9em; line-height: 1; padding: 6px 9px 4px; min-width: 1.6ch; text-align: center; border-radius: 2px;
+  color: #9fdbe6; text-shadow: 0 0 6px rgba(140, 215, 230, .55), 0 0 1px #d8f4f8;
+  background: repeating-linear-gradient(0deg, rgba(159, 219, 230, .07) 0 1px, transparent 1px 3px), radial-gradient(ellipse at 50% 60%, rgba(120, 200, 220, .18), transparent 70%), #1b2226;
+  box-shadow: inset 0 0 0 1px #0e1214, inset 0 0 0 2px #3c454b, 0 1px 0 rgba(255, 255, 255, .6);
+}
+body.wc-theme-lightside .wc-raise :is(.wc-total, .wc-shottotal) {
+  color: #f0c27a; text-shadow: 0 0 6px rgba(230, 160, 60, .55), 0 0 1px #fff0d0;
+  background: repeating-linear-gradient(0deg, rgba(240, 194, 122, .07) 0 1px, transparent 1px 3px), radial-gradient(ellipse at 50% 60%, rgba(230, 160, 60, .18), transparent 70%), #211c15;
+}
+body.wc-theme-lightside :is(.wc-damage, .wc-crit) :is(.wc-total, .wc-shottotal) {
+  color: #e58a74; text-shadow: 0 0 6px rgba(220, 90, 60, .55), 0 0 1px #ffe0d8;
+  background: repeating-linear-gradient(0deg, rgba(229, 138, 116, .07) 0 1px, transparent 1px 3px), radial-gradient(ellipse at 50% 60%, rgba(220, 90, 60, .18), transparent 70%), #221816;
+}
+body.wc-theme-lightside :is(.wc-chip, .wc-badge) { border-radius: 1px; color: #2a2724; font-family: "WC Barlow Condensed", "Arial Narrow", sans-serif; font-weight: 600; }
+body.wc-theme-lightside .wc-chip.wc-mod { border-color: #3c454b; color: #9fdbe6; }
+body.wc-theme-lightside.wc-theme-lightside.wc-theme-lightside .wc-card.wc-card button {
+  font-family: "WC Saira Condensed", "Arial Narrow", sans-serif; text-transform: uppercase; letter-spacing: .1em; font-size: 1em;
+  clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 0 calc(100% - 6px), 0 6px);
+}
+/* Roll and table cards' totals (Roll Result) in the same dark projector window as the totals above. The shared rule gives
+   them the glow color on the light panel, which reads about 1.2:1 here. */
+body.wc-theme-lightside :is(.wc-tablecard .dice-roll, .wc-rollcard .dice-roll, .dice-roll.wc-rollcard) .dice-total {
+  /* An aced total glows amber like a raise total (.wc-raise .wc-total): Light Side's paper ace (#8a5810) is too dark in here. */
+  --wc-ace: #f0c27a;
+  color: #9fdbe6; text-shadow: 0 0 6px rgba(140, 215, 230, .55), 0 0 1px #d8f4f8;
+  background: repeating-linear-gradient(0deg, rgba(159, 219, 230, .07) 0 1px, transparent 1px 3px), radial-gradient(ellipse at 50% 60%, rgba(120, 200, 220, .18), transparent 70%), #1b2226;
+  border-color: #0e1214; box-shadow: inset 0 0 0 1px #3c454b;
+}
+/* Dialogs: a gunmetal console header with a row of indicator lamps and an oxblood rule; no clip inside. */
+body.wc-theme-lightside .application.wildcard { box-shadow: 0 0 0 1px #4a5056, 0 3px 0 #15181a, 0 14px 32px rgba(0, 0, 0, .5); border-color: #1c1f22; }
+body.wc-theme-lightside .application.wildcard .window-header { border-bottom: 3px solid #6e2418; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12); position: relative; }
+body.wc-theme-lightside .application.wildcard .window-header::after {
+  content: ""; position: absolute; right: 64px; top: 50%; margin-top: -3px; width: 44px; height: 6px; pointer-events: none;
+  background: radial-gradient(circle, #d99a3a 0 2px, transparent 2.5px) 0 0 / 11px 6px no-repeat, radial-gradient(circle, #6f8a5a 0 2px, transparent 2.5px) 11px 0 / 11px 6px no-repeat,
+    radial-gradient(circle, #6f8a5a 0 2px, transparent 2.5px) 22px 0 / 11px 6px no-repeat, radial-gradient(circle, #555b60 0 2px, transparent 2.5px) 33px 0 / 11px 6px no-repeat;
+}
+body.wc-theme-lightside .application.wildcard .window-title { letter-spacing: .14em; }
+body.wc-theme-lightside .application.wildcard .window-content::after { content: none; }
+body.wc-theme-lightside .application.wildcard .wc-dialog .wc-tgh {
+  align-self: flex-start; background: #26292c; color: #eeeae1; opacity: 1; padding: 3px 14px; letter-spacing: .16em; text-transform: uppercase;
+  clip-path: polygon(7px 0, calc(100% - 7px) 0, 100% 50%, calc(100% - 7px) 100%, 7px 100%, 0 50%);
+}
+body.wc-theme-lightside .application.wildcard .wc-dialog label.wc-tog { border-radius: 1px; }
+body.wc-theme-lightside .application.wildcard .wc-dialog label.wc-tog:has(input:checked) { box-shadow: inset 0 0 0 1px #0e1214, inset 0 0 10px rgba(127, 198, 211, .18); }
+body.wc-theme-lightside .application.wildcard .wc-dialog label.wc-tog:has(input:checked) b { color: #9fdbe6; text-shadow: 0 0 5px rgba(140, 215, 230, .5); }
+body.wc-theme-lightside .application.wildcard :is(.form-footer, footer) button { font-family: "WC Saira Condensed", "Arial Narrow", sans-serif; letter-spacing: .1em; text-transform: uppercase; }
+
+/* Aced dice: each theme's raise colour. Dark themes use their raise accent as is; light themes use a darker shade
+   of it, because the accent itself is too pale to read as small text on paper (contrast under 2.5:1; these are 4.3 to 5:1). */
+body.wc-theme-darkside .wc-card { --wc-ace: #ff2a2a; }
+body.wc-theme-scifi .wc-card { --wc-ace: #49d3ff; }
+body.wc-theme-horror .wc-card { --wc-ace: #e2372b; }
+body.wc-theme-cyberpunk .wc-card { --wc-ace: #fcee0a; }
+body.wc-theme-darkfantasy .wc-card { --wc-ace: #e2a64a; }
+body.wc-theme-heroic .wc-card { --wc-ace: #7d540c; }
+body.wc-theme-modern .wc-card { --wc-ace: #b23709; }
+body.wc-theme-lightside .wc-card { --wc-ace: #8a5810; }
+body.wc-theme-western .wc-card { --wc-ace: #7f590b; }
+body.wc-theme-supers .wc-card { --wc-ace: #8a6516; }
+/* The dice chips on roll cards sit on a 10% text-colour tint, which darkens the paper: Supers' ace measured 2.9:1
+   there. A darker shade of it on the chips only (about 4:1); the other themes stay at 3.4:1 or more. */
+body.wc-theme-supers :is(.wc-tablecard, .wc-rollcard) .formula-list li.die { --wc-ace: #6e500f; }
+
+/* Dice So Nice's first-time welcome card: its buttons came out dark text on a dark card in dark themes. */
+body.wc-pal .chat-message .dice-so-nice button { background: var(--wc-t-panel); color: var(--wc-t-text-hi); border: 1px solid var(--wc-t-line); }
+body.wc-pal .chat-message .dice-so-nice button:hover { border-color: var(--wc-t-glow); }
