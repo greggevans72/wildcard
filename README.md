@@ -2,11 +2,15 @@
 
 A Foundry VTT module for **Savage Worlds (SWADE)** that puts attacks, skill rolls, damage, soaking and area blasts on tidy chat cards, so most of a fight is a few clicks. Built for Foundry v13/v14 and SWADE 6.0.4.
 
-**Install:** in Foundry's Add-on Modules, choose **Install Module** and paste this manifest URL:
-`https://github.com/greggevans72/wildcard/releases/latest/download/module.json`
+**Install:** in Foundry's Add-on Modules, choose **Install Module**, and paste this manifest URL into the box at the bottom (the copy button on the right of the box copies it):
+
+```
+https://github.com/greggevans72/wildcard/releases/latest/download/module.json
+```
+
 Then enable WildCard in your world. (Or unzip a release so the folder is `Data/modules/wildcard/`, and restart Foundry.)
 
-WildCard isn't listed in Foundry's built-in module browser, so searching there won't find it: install it with the link above. Updates come through the same link, like any other module.
+WildCard isn't listed in Foundry's built-in module browser, so searching there won't find it: install it with the manifest URL above. Updates come through the same link, like any other module.
 
 ## What it does
 - **Roll from the sheet.** Click a skill, attribute, weapon or power name and a roll dialog opens. Nothing is posted until you press Roll. Hold Shift, Ctrl or Alt while clicking for SWADE's normal roll.
