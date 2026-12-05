@@ -365,11 +365,14 @@ body.wct-on .swade-official .char-img-container img {
   filter: drop-shadow(0 0 .4em color-mix(in srgb, var(--wct-halo-window) 45%, transparent)) drop-shadow(0.2em 0.4em 0.3em rgba(0, 0, 0, .7));
 }
 
-/* The skills "note card" and the other boxed panels: a dark panel with a red header bar */
+/* The skills "note card" and the other boxed panels: a dark panel with a red header bar. SWADE's grid shrinks the panel to
+   the space left on the sheet, so a long Skills or Quick Access list ran on below the panel's border and tint;
+   min-height: max-content keeps the panel as tall as its list (the sheet scrolls instead). */
 body.wct-on .swade-official .note-box {
   background: color-mix(in srgb, var(--wct-red-hi) 8%, transparent);
   border: 1px solid var(--wct-line-dim);
   box-shadow: 0 0 0 1px var(--wct-edge) inset;
+  min-height: max-content;
 }
 body.wct-on .swade-official .note-box .note-header {
   background-color: var(--wct-frame);
