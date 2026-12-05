@@ -3,6 +3,7 @@ import { esc } from "./util.js";
 import { askMods, rollPool } from "./roll.js";
 import { postRoll, rollDamageDirect, aimTemplate } from "./cards.js";
 import { quickOptions } from "./quickmods.js";
+import { powerSpec, powerEffectsOn, makePowerFx, askPowerChoice, rollResistance, castingPenalties, empathyMods } from "./power-status.js";
 
 /** The full "click, choose modifiers, roll, post" flows. Shared by character sheets and vehicle crew. */
 
@@ -29,9 +30,9 @@ const situational = (actor, kind) => {
 
 /* ---------- Skills and attributes ---------- */
 export async function rollSkill(actor, skill, { mods = [] } = {}) {
-  const auto = [...SWADE.traitMods(actor, { skill, attr: attrOf(skill) }), ...mods];
-  // A Test (SWADE): with one token targeted, the skill can be used against it. The target resists with the skill's linked attribute.
   const targets = targetsNow();
+  const auto = [...SWADE.traitMods(actor, { skill, attr: attrOf(skill) }), ...mods, ...empathyMods(actor, skill.name, targets)];
+  // A Test (SWADE): with one token targeted, the skill can be used against it. The target resists with the skill's linked attribute.
   const tgt = targets.length === 1 && targets[0].actor && !SWADE.isVehicle(targets[0].actor) ? targets[0] : null;
   const resist = attrOf(skill) || "smarts";
   const resistLabel = resist[0].toUpperCase() + resist.slice(1);
@@ -232,9 +233,17 @@ export async function rollPower(actor, power) {
   const free = SWADE.isInnate(power) || SWADE.noPP(actor);
   const pool = free ? null : SWADE.ppPool(actor, power);
   let targets = targetsNow();
+  // A power WildCard puts on by itself (Deflection, Boost Trait ...): its choices first, then the usual casting dialog.
+  const spec = powerEffectsOn() ? powerSpec(power) : null;
+  const casterToken = actor.getActiveTokens?.(false, true)?.[0] ?? null;
+  let choice = {};
+  if (spec) {
+    choice = await askPowerChoice(power, actor, makePowerFx({ power, caster: actor, casterToken, targets }).recipients);
+    if (choice === null) return;
+  }
 
   // A damaging power with a burst, cone or stream: the template goes on the map first, like an area weapon. Powers without damage (Fear, Empathy ...) are left alone.
-  const aim = String(power.system?.damage ?? "").trim() ? await aimTemplate(power) : undefined;
+  const aim = !spec && String(power.system?.damage ?? "").trim() ? await aimTemplate(power) : undefined;
   if (aim === null) return;
   const aimed = aim ?? null;
   const dropAim = () => { if (aimed?.placed) aimed.tpl.document.delete().catch(() => {}); };
@@ -243,7 +252,7 @@ export async function rollPower(actor, power) {
   // An attack power (it does damage) cast at a targeted token is a ranged attack: Size difference, cover, illumination, Dodge and the
   // target's own modifiers apply, as for a weapon. The range band is pre-set only when the power's range is written "12/24/48";
   // SWADE's usual power ranges (Smarts, Smarts x2) are a maximum with no range penalty.
-  const attack = !aimed && !!targets[0]?.actor && !!String(power.system?.damage ?? "").trim();
+  const attack = !spec && !aimed && !!targets[0]?.actor && !!String(power.system?.damage ?? "").trim();
   const autoRange = (() => { try { return game.settings.get("wildcard", "autoRange"); } catch { return true; } })();
   const tokenDoc = attack ? fromUuidSync(targets[0].uuid) : null;
   // SWADE's own range getter reads "Smarts x2" as Short 2 and nothing else (so anything past 2" looks Extreme): measure with the
@@ -252,8 +261,10 @@ export async function rollPower(actor, power) {
   const rangeSrc = { actor: power.actor, system: { range: /^\d+\s*\/\s*\d+\s*\/\s*\d+$/.test(rawRange) ? rawRange : "" } };
   const geo = attack ? SWADE.attackGeometry(actor, rangeSrc, tokenDoc, "ranged") : null;
   const def = attack && autoRange ? SWADE.defense(actor, power, SWADE.attackerToken(actor, power), tokenDoc, "ranged") : { cover: null, illum: null, extras: [] };
+  // Arcane Protection on a hostile target makes the casting harder.
+  const arcaneProt = castingPenalties(power, actor, casterToken, targets);
   const autoFor = sk => {
-    const out = SWADE.traitMods(actor, { skill: sk, attr: attrOf(sk) });
+    const out = [...SWADE.traitMods(actor, { skill: sk, attr: attrOf(sk) }), ...arcaneProt];
     if (!attack) return out;
     out.push(...SWADE.targetAttackMods(targets[0].actor, "ranged"));
     if (autoRange && geo?.scale) out.push(geo.scale);
@@ -299,5 +310,8 @@ export async function rollPower(actor, power) {
   } else if (!free) notes.push("No power point pool found. Adjust power points by hand.");
   if (res.crit) notes.push("Critical failure: apply Backlash if your table uses it.");
 
-  return postRoll({ actor, mode: "power", subtitle: power.name, item: power, res, tn: r.tn, targets, notes, tplUuid: aimed?.tpl.document.uuid ?? null, pp: ppState });
+  // Resisted powers (Puppet, Slumber, Growth on a foe ...): each recipient rolls Spirit now, so a Benny reroll compares against the same rolls.
+  const powerFx = spec ? makePowerFx({ power, caster: actor, casterToken, targets, choice }) : null;
+  if (powerFx) powerFx.resist = await rollResistance(spec, power, actor, casterToken, powerFx.recipients);
+  return postRoll({ actor, mode: "power", subtitle: power.name, item: power, res, tn: r.tn, targets, notes, tplUuid: aimed?.tpl.document.uuid ?? null, pp: ppState, powerFx });
 }

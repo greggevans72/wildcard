@@ -1,5 +1,6 @@
 import { SWADE } from "./swade.js";
 import { ID, esc, modSum, sign, actorOf, fa, ICON, supersede, aceNum, BENNY_SM_I } from "./util.js";
+import { powerDamageReduction } from "./power-status.js";
 
 /* ---------- Damage ---------- */
 /** Rebuilds the damage card from its saved state, so a GM adjustment can redraw it. */
@@ -11,14 +12,14 @@ export function buildDamageContent(d) {
   for (const t of d.targets) {
     const tActor = actorOf(t.uuid);
     if (!tActor) continue;
-    const cover = Number(t.cover) || 0;
-    const tFinal = Math.max(0, (each && t.rolled != null ? t.rolled : d.rolled) + adjSum - cover);
+    const cover = Number(t.cover) || 0, reduce = Number(t.reduce) || 0;
+    const tFinal = Math.max(0, (each && t.rolled != null ? t.rolled : d.rolled) + adjSum - cover - reduce);
     const r = SWADE.resolveDamage(tActor, tFinal, d.ap, 0, d.heavy);
     const soakable = r.wounds > 0 && !SWADE.isVehicle(tActor) && SWADE.isWildCard(tActor);
     // Nothing to apply or soak when the damage does not get past Toughness (a vehicle's Out of Control roll still needs Apply).
     const noEffect = r.kind === "none" && !r.ooc && !r.clearShaken;
     rows.push(`<div class="wc-target">
-      <div><strong>${esc(t.name)}</strong><span class="wc-sub">${each || cover ? `<b>${tFinal}</b> damage${cover ? ` (cover -${cover})` : ""}. ` : ""}${esc(r.label)}</span></div>
+      <div><strong>${esc(t.name)}</strong><span class="wc-sub">${each || cover || reduce ? `<b>${tFinal}</b> damage${cover ? ` (cover -${cover})` : ""}${reduce ? ` (${esc(t.reduceLabel ?? `-${reduce}`)})` : ""}. ` : ""}${esc(r.label)}</span></div>
       <span class="wc-btnrow">${noEffect ? `<span class="wc-noeffect">No effect</span>` : `
         ${soakable ? `<button type="button" class="wc-secondary wc-soak" data-wc-action="soak" data-wc-target="${esc(t.uuid)}" data-tooltip="Soak: spend a Benny and roll Vigor">${ICON.drop} Soak ${BENNY_SM_I}</button>` : ""}
         <button type="button" data-wc-action="apply" data-wc-target="${esc(t.uuid)}">Apply</button>`}
@@ -90,6 +91,9 @@ export async function damageSetup(st, shotIdx, { benny = false } = {}) {
   const wd = SWADE.weaponDamageMod(item);
   if (wd) mods.push({ label: "Weapon", value: wd });
   if (actor) mods.push(...SWADE.effectMods(actor, ["damage"]).filter(m => typeof m.value === "number"));
+  // Smite on this weapon: +2 damage (+4 with a raise).
+  const smite = actor ? SWADE.powerFx(actor, "smite").find(p => p.weaponId === item.id) : null;
+  if (smite) mods.push({ label: "Smite", value: Number(smite.bonus) || 2 });
   // Joker: +2 to damage rolls for the round, on top of (not instead of) Dead Shot/Mighty Blow's doubling below.
   if (actor && SWADE.hasJoker(actor)) mods.push({ label: "Joker", value: 2 });
   const bonus = modSum(mods);
@@ -132,7 +136,12 @@ export async function rollDamage(message, shotIdx, { benny = false, area = null 
 
   let targets = area?.targets ?? st.targets;
   if (!targets?.length) targets = [...game.user.targets].map(t => ({ uuid: t.document.uuid, name: t.name }));
-  targets = targets.map(t => ({ uuid: t.uuid, name: t.name, ...(t.cover ? { cover: t.cover } : {}) }));
+  // A power's damage is reduced on targets with Arcane Protection (against a hostile caster) or Intangibility's raise.
+  const casterTok = actor?.getActiveTokens?.(false, true)?.[0] ?? null;
+  targets = targets.map(t => {
+    const red = powerDamageReduction(item, casterTok, t.uuid);
+    return { uuid: t.uuid, name: t.name, ...(t.cover ? { cover: t.cover } : {}), ...(red ? { reduce: red.value, reduceLabel: red.label } : {}) };
+  });
   const each = !!area?.each && targets.length > 1;
 
   const results = [];
@@ -161,9 +170,9 @@ export async function rollDamage(message, shotIdx, { benny = false, area = null 
   return created;
 }
 
-/** A damage card for a damage total worked out elsewhere (a vehicle Critical Hit passing damage to a crew member). No dice, no reroll. */
-export function postFixedDamage({ name, rolled, ap = 0, heavy = false, formula = "", targets = [] }) {
-  const d = { src: null, rerolled: false, name, ap, raises: 0, heavy, formula, rolled, mods: [], adj: [], each: false, targets, dice: [] };
+/** A damage card for damage worked out elsewhere (a vehicle Critical Hit passing damage to a crew member, a Damage Field). No reroll. */
+export function postFixedDamage({ name, rolled, ap = 0, heavy = false, formula = "", targets = [], dice = [] }) {
+  const d = { src: null, rerolled: false, name, ap, raises: 0, heavy, formula, rolled, mods: [], adj: [], each: false, targets, dice };
   return ChatMessage.create({ content: buildDamageContent(d), speaker: { alias: "WildCard" }, flags: { [ID]: { kind: "damage", dmg: d, total: rolled, ap, applied: [], soaking: [] } } });
 }
 

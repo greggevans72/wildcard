@@ -311,9 +311,38 @@ export const SWADE = {
       const acro = tActor?.getSingleItemBySwid?.("combat-acrobat", "edge");
       if (acro && !tActor.system?.encumbered) out.extras.push({ label: acro.name, value: -1 });
       if (tgtTok.hasStatusEffect?.("vulnerable")) out.extras.push({ label: "Target Vulnerable", value: 2 });
-      out.cover = cover; out.illum = illum;
+      // Deflection on the target: -2 to the kinds of attack it covers, and always to a ranged attack made from next to it.
+      const near = srcTok ? this.isAdjacent(srcTok, tgtTok) : false;
+      if (this.powerFx(tActor, "wc-deflection").some(p => (p.kinds ?? []).includes(kind) || (kind === "ranged" && near))) out.extras.push({ label: "Deflection", value: -2 });
+      // Invisibility on the target: -4 (-6 with a raise); the attacker's Detect Arcana ignores 4 of it (all with a raise).
+      const inv = Math.max(0, ...this.powerFx(tActor, "wc-invisibility").map(p => Number(p.penalty) || 4));
+      if (inv) {
+        const see = Math.max(0, ...this.powerFx(a, "wc-detect-arcana").map(p => Number(p.ignore) || 4));
+        const left = Math.max(0, inv - see);
+        if (left) out.extras.push({ label: see ? "Invisible (Detect Arcana)" : "Invisible", value: -left });
+      }
+      out.cover = cover; out.illum = this.adjustIllum(a, illum);
     } catch (e) { console.warn("WildCard | defence calculation failed", e); }
     return out;
+  },
+
+  /** What WildCard's power statuses say about an actor: the flags of each active effect with that status. */
+  powerFx(actor, statusId) {
+    return (actor?.effects?.contents ?? []).filter(e => !e.disabled && e.statuses?.has(statusId)).map(e => e.flags?.[ID]?.power ?? {});
+  },
+
+  /** Darksight on the attacker ignores up to 4 points of lighting penalty (6 with a raise). Returns the lighting left, or null. */
+  adjustIllum(a, illum) {
+    if (!illum) return illum;
+    const ignore = Math.max(0, ...this.powerFx(a, "wc-darksight").map(p => Number(p.ignore) || 4));
+    if (!ignore) return illum;
+    const value = Math.min(0, Number(illum.value) + ignore);
+    return value ? { label: `${illum.label} (Darksight)`, value } : null;
+  },
+
+  /** Farsight with a raise on the attacker halves range penalties. */
+  adjustRange(a, rangeMod) {
+    return rangeMod && this.powerFx(a, "wc-farsight").some(p => p.raise) ? Math.trunc(rangeMod / 2) : rangeMod;
   },
 
   /* ----- Range and size ----- */
@@ -364,7 +393,8 @@ export const SWADE = {
         const d = out.distance;
         out.band = d > r.long ? 3 : d > r.medium ? 2 : d > r.short ? 1 : 0;
         out.bandLabel = ["Short", "Medium", "Long", "Extreme"][out.band];
-        out.rangeMod = [0, -2, -4, -8][out.band];
+        out.rangeMod = this.adjustRange(a, [0, -2, -4, -8][out.band]);
+        if (out.rangeMod !== [0, -2, -4, -8][out.band]) out.bandLabel += " (Farsight)";
       }
     }
     if (!targetTokenDoc?.actor) return out;

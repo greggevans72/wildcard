@@ -9,6 +9,7 @@ import { executeOffer } from "./trade.js";
 import { sanitizeStashPayload, executeStash } from "./party-loot.js";
 import { sanitizeDropPayload, executeDrop } from "./map-loot.js";
 import { sanitizeShopPayload, executeShop } from "./merchant.js";
+import { powerSpec, powerEffectsOn, requestPowerApply, executePowerApply, powerRequestAllowed, registerPowerHooks } from "./power-status.js";
 
 const SOCKET = `module.${ID}`;
 const soakedBy = total => (total >= 4 ? Math.floor(total / 4) : 0);
@@ -145,6 +146,8 @@ function effectsHTML(st, rows) {
   if (st.mode !== "power" || !st.itemUuid || st.crit || !rows.some(r => r.hit)) return "";
   let item = null;
   try { item = fromUuidSync(st.itemUuid); } catch { /* item gone */ }
+  // Powers WildCard puts on by itself don't get the drag list, or a drag would add the bonus a second time.
+  if (powerEffectsOn() && powerSpec(item)) return "";
   const fx = (item?.effects?.contents ?? []).filter(e => !e.transfer);
   if (!fx.length) return "";
   const raised = rows.some(r => r.raises);
@@ -184,21 +187,24 @@ const creativeOn = () => { try { return game.settings.get(ID, "creativeCombat");
  * pp = { poolKey, cost, spent }: a power's point pool, so a later reroll that flips success/failure can
  * correct how many points this casting actually spent.
  */
-export async function postRoll({ actor, mode, subtitle, item = null, res, tn = 4, targets = [], notes = [], soak = null, kind = null, dmgMods = [], skillLabel = "", tplUuid = null, bombard = false, object = false, outcome = null, pp = null, sweepGroup = null }) {
+export async function postRoll({ actor, mode, subtitle, item = null, res, tn = 4, targets = [], notes = [], soak = null, kind = null, dmgMods = [], skillLabel = "", tplUuid = null, bombard = false, object = false, outcome = null, pp = null, sweepGroup = null, powerFx = null }) {
   const st = {
     mode, actorUuid: actor.uuid, actorName: actor.name, subtitle,
     itemUuid: item?.uuid ?? null, hasDamage: !!String(item?.system?.damage ?? "").trim(),
     area: templateKinds(item).length > 0, // a burst, cone or stream weapon or power (ticked boxes, else the description)
     tplUuid, bombard, object, outcome, stun: !!stunEffect(item), tn, kind, detail: res.detail, mods: res.mods, pool: res.pool, shots: res.shots, crit: res.crit, rerolls: 0,
     targets: targets.map(t => ({ uuid: t.uuid, name: t.name })), notes, soak, dmgMods, skillLabel, pp, ...(sweepGroup ? { sweepGroup } : {}),
-    badges: mode === "attack" && SWADE.hasEdge(actor, "no-mercy") ? ["No Mercy"] : [],
+    badges: mode === "attack" && SWADE.hasEdge(actor, "no-mercy") ? ["No Mercy"] : [], ...(powerFx ? { powerFx } : {}),
     rerollHint: SWADE.bennyRerollMods(actor).map(m => `${m.label} ${m.value > 0 ? "+" : ""}${m.value}`)
   };
-  return ChatMessage.create({
+  const msg = await ChatMessage.create({
     content: buildContent(st), rolls: [res.roll, ...(res.extra ?? [])],
     speaker: ChatMessage.getSpeaker({ actor }),
     flags: { [ID]: { state: st, applied: [] } }
   });
+  // A power WildCard handles: its statuses go on (through the GM's client) as the card posts.
+  if (msg && st.powerFx) await requestPowerApply(msg.id);
+  return msg;
 }
 
 /* ---------- Benny reroll ---------- */
@@ -260,12 +266,15 @@ async function reroll(message, { free = false } = {}) {
   const sibs = st.sweepGroup ? game.messages.filter(m => m.id !== message.id && m.flags?.[ID]?.state?.sweepGroup === st.sweepGroup && !m.flags[ID].superseded) : [];
   const all = [[message, st], ...sibs.map(m => [m, { ...foundry.utils.deepClone(m.flags[ID].state), ...foundry.utils.deepClone(fresh) }])];
   for (const [m, s] of all) {
-    await ChatMessage.create({
+    // A power card's statuses follow the reroll: the new card takes the old card's effects off, then puts on its own result.
+    if (s.powerFx) s.powerFx = { ...s.powerFx, from: m.id };
+    const made = await ChatMessage.create({
       content: buildContent(s), rolls: [res.roll, ...(res.extra ?? [])],
       speaker: ChatMessage.getSpeaker({ actor }),
       flags: { [ID]: { state: s, applied: [] } }
     });
     await supersede(m);
+    if (made && s.powerFx) await requestPowerApply(made.id);
   }
 }
 
@@ -274,7 +283,7 @@ async function reroll(message, { free = false } = {}) {
 
 
 /** The damage this target takes: its own roll when the card rolled separately for each token, else the card's one roll. */
-const dmgFor = (f, uuid) => { const t = f.dmg?.targets?.find(x => x.uuid === uuid); const base = t?.rolled != null ? t.rolled + modSum(f.dmg.adj) : f.total; return Math.max(0, base - (Number(t?.cover) || 0)); };
+const dmgFor = (f, uuid) => { const t = f.dmg?.targets?.find(x => x.uuid === uuid); const base = t?.rolled != null ? t.rolled + modSum(f.dmg.adj) : f.total; return Math.max(0, base - (Number(t?.cover) || 0) - (Number(t?.reduce) || 0)); };
 
 /** GM: apply this damage to every target that has not been applied or soaked yet. One at a time, so nothing races. */
 async function applyAll(message) {
@@ -661,6 +670,7 @@ function tableDiceHTML(roll) {
 
 /* ---------- Hooks ---------- */
 export function registerCardHooks() {
+  registerPowerHooks();
   // Roll-table draws (Fear, Injury, Critical Hits, any table) and plain dice rolls (the Dice Tray, /roll, SWADE's own roll
   // messages) wear the WildCard card frame, so they match the active theme. Done at render time, so old messages get it too.
   Hooks.on("renderChatMessageHTML", (message, html) => {
@@ -857,6 +867,7 @@ export function registerCardHooks() {
     else if (data.type === "test") executeTest(data);
     else if (data.type === "supersede") game.messages.get(data.messageId)?.setFlag(ID, "superseded", true);
     else if (data.type === "used") executeUsed(data);
+    else if (data.type === "power") { if (powerRequestAllowed(data, sender)) executePowerApply(data); else console.warn("WildCard | refused a power request from a user who can't act on that card", data); }
   });
 
   // Deleting a damage card brings back the attack card's button that made it. The active GM clears the mark, which
@@ -919,6 +930,8 @@ function sanitizeSocketPayload(data) {
       if (!userId || !["accept", "decline", "cancel"].includes(data.answer)) return null;
       return { type: "offer", messageId, answer: data.answer, userId };
     }
+    case "power":
+      return { type: "power", messageId, op: data.op === "undo" ? "undo" : "apply" };
     case "test": {
       const choice = str(data.choice);
       if (!choice) return null;

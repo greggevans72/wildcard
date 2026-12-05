@@ -1,4 +1,4 @@
-# WildCard 1.0.3
+# WildCard 1.1.0
 
 A Foundry VTT module for **Savage Worlds (SWADE)** that puts attacks, skill rolls, damage, soaking and area blasts on tidy chat cards, so most of a fight is a few clicks. Built for Foundry v13/v14 and SWADE 6.0.4.
 
@@ -19,6 +19,7 @@ WildCard isn't listed in Foundry's built-in module browser, so searching there w
 - **Party Loot (optional).** Named stashes the GM fills and shows to players, who take items and money and share it evenly. Turned on in Loot and trading.
 - **Giving gear (optional).** Give gear and money to other characters from the sheet, with an Offer the other player accepts. Turned on in Loot and trading.
 - **Area attacks.** Aim a burst, cone or stream template, roll Deviation on a miss (Bombard doubles it), then Area damage finds the tokens in the template, with cover per token. Dead and incapacitated tokens are skipped. Apply to all, then clear the template.
+- **Power effects.** A successful power puts its status on the targets for you: Deflection, Protection, Boost/Lower Trait, Blind, Confusion, Entangle, Slumber, Puppet, Growth/Shrink, Sloth/Speed, Warrior's Gift, Damage Field and the rest of the core powers. See **Power effects** below.
 - **Stun grenades.** Targets in the blast roll Vigor, and failures can be marked Stunned.
 - **Incapacitation and recovery.** Vigor rolls, the Injury Table, Bleeding Out, Shaken and Stunned rolls with their Benny choices.
 - **Vehicles.** A crew panel to fire vehicle weapons with the gunner's skill, Out of Control rolls and tables, Critical Hits tables, Maneuver Checks.
@@ -28,7 +29,7 @@ WildCard isn't listed in Foundry's built-in module browser, so searching there w
 - **Themes.** Default (none), Heroic Fantasy, Dark Fantasy, Sci-Fi, Horror, Modern, Light Side, Dark Side, Cyberpunk, Western or Supers for the chat cards and dialogs. Each genre theme has its own colors, fonts and card ornaments, and carries its look onto the character, NPC, vehicle and item sheets, SWADE's windows and, if you like, the whole interface.
 
 ## Settings
-Game Settings, WildCard. The version banner at the top shows what is installed. GM settings include the table theme, how far it reaches (**Theme the sheets and interface**: Whole interface, Sheets and SWADE windows, or Off), vehicle tables, Fear checks, Desperate Attack, area damage and its template question, GM Undo, and the free reroll for players. Each player can turn off click-to-roll on sheets.
+Game Settings, WildCard. The version banner at the top shows what is installed. GM settings include the table theme, how far it reaches (**Theme the sheets and interface**: Whole interface, Sheets and SWADE windows, or Off), vehicle tables, Fear checks, Desperate Attack, area damage and its template question, power effects, GM Undo, and the free reroll for players. Each player can turn off click-to-roll on sheets.
 
 ## Sheets and interface
 The GM picks the table theme, and everyone sees it. It also restyles the rest of the game, built from the theme's palette, so every theme is matched with nothing extra to set up:
@@ -37,6 +38,15 @@ The GM picks the table theme, and everyone sees it. It also restyles the rest of
 - **Off**: SWADE's own look everywhere. The **Default (none)** theme has no palette, so it always leaves SWADE's own look.
 
 Everyone's screen follows when the GM changes the theme; no reload needed. The styles are in `styles/sheets.css`, all scoped to two classes WildCard puts on `<body>` (`wct-on`, and `wct-all` for the whole interface); a touch for one theme only goes under `body.wct-on.wc-theme-NAME`.
+
+## Power effects
+On by default (**Apply power effects** in the settings). When a core SWADE power succeeds, WildCard puts its status on each target, or on the caster when there are no targets. The card lists what went on and for how long. If the power needs a choice, such as Ranged or Melee for Deflection or which trait for Boost/Lower Trait, you are asked before the roll.
+- **A raise** gives the stronger version. A Benny reroll swaps the effect for the new result, and the GM can Undo it from the card.
+- **Resisted powers** (Puppet, Slumber, Empathy, and Growth/Shrink or Intangibility on an unwilling target) roll the target's Spirit for you.
+- **The effects count in rolls.** Deflection, Invisibility, Arcane Protection, Darksight, Farsight, Smite, Empathy and Intangibility change the matching attack, damage and skill rolls.
+- **Shaking it off.** Blind, Lower Trait, Sloth and an unwilling Intangibility roll Vigor or Spirit at the end of the target's turn to end the effect.
+- **Warrior's Gift** puts the chosen Combat Edge on the target's sheet while it lasts (and its Improved version with a raise). **Damage Field** rolls its damage at everyone next to the bearer when their turn ends.
+- A player's casting is applied by the GM's client, so a GM must be online. Turn the setting off to use SWADE's own drag-on effects instead.
 
 ## Fear checks
 Off by default. Turn on **Enable Fear checks**, then type `/fear` (or `/fear -2`), press Alt+F, or run `WildCard.fear()`.

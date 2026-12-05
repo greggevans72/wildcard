@@ -18,6 +18,7 @@ import { registerLootSettings } from "./lootsettings.js";
 import { registerPartyLoot } from "./party-loot.js";
 import { registerMapLoot } from "./map-loot.js";
 import { registerMerchants } from "./merchant.js";
+import { registerPowerStatuses } from "./power-status.js";
 
 Hooks.once("init", () => {
   // The chat log draws its saved messages before "ready", so the card hooks must be in place by now or old cards would come back with every button and no click handlers.
@@ -95,6 +96,13 @@ Hooks.once("init", () => {
     hint: "SWADE asks for these rolls when a status comes due. On: they are rolled and shown the WildCard way. Off: SWADE's own cards. Takes effect after a reload.",
     scope: "world", config: true, type: Boolean, default: true
   });
+
+  game.settings.register(ID, "powerEffects", {
+    name: "Apply power effects",
+    hint: "When a power such as Deflection, Protection or Boost Trait succeeds, its status goes on the targeted tokens (or the caster) with the success or raise numbers, and comes off again if a Benny reroll turns it into a failure. Off: the power card lists the power's effects to drag onto a token instead.",
+    scope: "world", config: true, type: Boolean, default: true
+  });
+  registerPowerStatuses();
 
   game.settings.register(ID, "firstStrike", {
     name: "Offer First Strike when a foe moves adjacent",

@@ -14,9 +14,10 @@ const levelOf = (res) => {
   return t < 4 ? 0 : 1 + Math.floor((t - 4) / 4);
 };
 
-async function attributeCheck(actor, attr, title, extra = [], { ignoreWounds = false } = {}) {
+async function attributeCheck(actor, attr, title, extra = [], { ignoreWounds = false, skipLabel = null } = {}) {
   let mods = [...SWADE.traitMods(actor, { attr })];
   if (ignoreWounds) mods = mods.filter(m => !/wound/i.test(m.label));
+  if (skipLabel) mods = mods.filter(m => m.label !== skipLabel);
   mods.push(...extra.filter(m => m.value));
   const res = await rollPool(SWADE.isWildCard(actor), SWADE.attributeDie(actor, attr), mods, 1, actor);
   await postRoll({ actor, mode: "trait", subtitle: title, res, tn: 4 });
@@ -88,9 +89,60 @@ async function bleedOut(effect) {
   say(`${actor.name} stabilizes and is no longer Bleeding Out.`);
 }
 
+/**
+ * Power statuses that are shaken off at the end of each of the victim's turns (Blind, Lower Trait, Sloth, Intangibility on an
+ * unwilling target). They last one round, so SWADE calls this as each turn ends: Vigor (Blind) or Spirit, -2 if the casting
+ * used Strong. A raise ends it; a success ends it or, for Blind -4 and a two-step Lower, takes it one step down; a failure asks,
+ * like Shaken: accept, or spend a Benny to roll again. A status without a shake-off (a willing Intangibility) gets SWADE's prompt.
+ */
+export async function shakeOff(effect) {
+  const actor = effect.parent, p = effect.flags?.wildcard?.power;
+  if (!actor) return;
+  if (!p?.shake) return effect.promptEffectDeletion ? effect.promptEffectDeletion() : effect.delete();
+  const attr = p.shake === "vigor" ? "vigor" : "spirit";
+  const Attr = attr === "vigor" ? "Vigor" : "Spirit";
+  const extra = p.choice?.strong ? [{ label: "Strong", value: -2 }] : [];
+  for (;;) {
+    // The roll to shake an effect off doesn't suffer that effect's own penalty (Blind's -2 is to things that need sight).
+    const lvl = await attributeCheck(actor, attr, `${Attr} to shake off ${effect.name}`, extra, { skipLabel: effect.name });
+    if (lvl >= 2) { await effect.delete(); return say(`${actor.name} shook off ${effect.name}.`); }
+    if (lvl === 1) return stepDown(effect, actor, p);
+    const pick = await foundry.applications.api.DialogV2.wait({
+      window: { title: `${actor.name}: ${effect.name}` }, classes: ["wildcard"],
+      content: `<p>${esc(actor.name)} failed to shake off ${esc(effect.name)}. Accept it, or spend a Benny to roll again.</p>`,
+      buttons: [
+        { action: "accept", label: "Accept result", icon: "fa-solid fa-check", default: true },
+        { action: "benny", label: "Spend a Benny", icon: "wc-benny-i" }
+      ],
+      rejectClose: false
+    });
+    if (pick === "benny" && await SWADE.spendBenny(actor)) continue;
+    await effect.resetDuration();
+    return say(`${actor.name} is still affected by ${effect.name}.`);
+  }
+}
+
+/** A shake-off success: Blind -4 becomes -2 and a two-step Lower becomes one step; anything else ends. */
+async function stepDown(effect, actor, p) {
+  const changes = effect.system?.changes ?? [];
+  if (p.swid === "blind" && Number(p.penalty) > 2) {
+    await effect.update({ name: "Blinded (-2)", "system.changes": changes.map(c => ({ ...c, value: "-2" })), "flags.wildcard.power.penalty": 2 });
+  } else if (p.swid === "boostlower-trait" && Number(p.steps) > 1) {
+    await effect.update({ name: effect.name.replace(/\(-\d+ steps?\)/, "(-1 step)"), "system.changes": changes.map(c => ({ ...c, value: "-2" })), "flags.wildcard.power.steps": 1 });
+  } else {
+    await effect.delete();
+    return say(`${actor.name} shook off ${effect.name}.`);
+  }
+  await effect.resetDuration();
+  say(`${actor.name} shook off part of it: now ${effect.name}.`);
+}
+
 /** Replace SWADE's callbacks with ours. Skipped if the setting is off or SWADE doesn't expose the registry. */
 export function registerEffectRolls() {
   try {
+    // WildCard's own shake-off statuses always need their roll (SWADE has none for them), whatever the setting below.
+    const shakers = game.swade?.effectCallbacks;
+    if (shakers?.set) for (const id of ["wc-blinded", "wc-lower", "wc-sloth", "wc-intangible"]) shakers.set(id, shakeOff);
     if (!game.settings.get("wildcard", "ownEffectRolls")) return;
     const reg = game.swade?.effectCallbacks;
     if (!reg?.set) return console.warn("WildCard | SWADE effect callbacks not found; SWADE's own Shaken, Stunned and Bleeding Out rolls stay in place.");
