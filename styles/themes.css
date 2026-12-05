@@ -186,7 +186,7 @@ body.wc-pal :is(.wc-tablecard .dice-roll, .wc-rollcard .dice-roll, .dice-roll.wc
 body.wc-pal :is(.wc-tablecard .dice-roll, .wc-rollcard .dice-roll, .dice-roll.wc-rollcard) .dice-total { color: var(--wc-t-glow); text-shadow: 0 0 10px color-mix(in srgb, var(--wc-t-halo) 60%, transparent); }
 body.wc-pal :is(.wc-tablecard .dice-roll, .wc-rollcard .dice-roll, .dice-roll.wc-rollcard) .dice-flavor { opacity: 1; text-transform: var(--wc-t-heading-case); letter-spacing: .06em; color: var(--wc-t-label); }
 body.wc-pal :is(.wc-tablecard, .wc-rollcard) .table-results > li { border-top-color: var(--wc-t-line-dim); }
-body.wc-pal :is(.wc-tablecard, .wc-rollcard) .table-results b { color: var(--wc-t-text-strong); text-transform: var(--wc-t-heading-case); letter-spacing: .04em; }
+body.wc-pal :is(.wc-tablecard, .wc-rollcard) .table-results :is(b, .name) { color: var(--wc-t-text-strong); text-transform: var(--wc-t-heading-case); letter-spacing: .04em; }
 body.wc-pal :is(.wc-tablecard, .wc-rollcard) .content-link { background: var(--wc-t-chip); border-color: var(--wc-t-line); border-radius: var(--wc-t-radius-sm); color: var(--wc-t-link); }
 
 /* Item Piles item rows. */

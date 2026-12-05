@@ -351,10 +351,16 @@ body .wc-card.wc-card .wc-actions button[data-wc-fear] {
 .wc-rollcard .roll-interaction button.wc-iconbtn { flex: 0 0 auto; width: 34px; height: 28px; min-height: 0; padding: 0; margin: 0;
   display: inline-grid; place-items: center; line-height: 1; }
 :is(.wc-tablecard, .wc-rollcard) .table-results { margin: 6px 0 0; padding: 0; list-style: none; }
-:is(.wc-tablecard, .wc-rollcard) .table-results > li { align-items: flex-start; gap: 8px; padding: 6px 0 0; border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent); }
+:is(.wc-tablecard, .wc-rollcard) .table-results > li { display: grid; grid-template-columns: 36px minmax(0, 1fr); column-gap: 8px; align-items: start; padding: 6px 0 0; border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent); }
 :is(.wc-tablecard, .wc-rollcard) .table-results > li + li { margin-top: 6px; }
-:is(.wc-tablecard, .wc-rollcard) .table-results > li > img { flex: 0 0 36px; width: 36px; height: auto; border: 0; border-radius: 3px; }
-:is(.wc-tablecard, .wc-rollcard) .table-results .description { flex: 1; line-height: 1.35; }
+:is(.wc-tablecard, .wc-rollcard) .table-results > li > img { grid-column: 1; grid-row: 1 / span 2; width: 36px; height: auto; border: 0; border-radius: 3px; }
+/* Foundry's default black d20 is invisible on a dark card: leave the picture out and let the text use the whole row. */
+:is(.wc-tablecard, .wc-rollcard) .table-results > li > img[src$="d20-black.svg"], :is(.wc-tablecard, .wc-rollcard) .table-results > li > img:is(:not([src]), [src=""]) { display: none; }
+:is(.wc-tablecard, .wc-rollcard) .table-results > li:has(> img[src$="d20-black.svg"], > img:is(:not([src]), [src=""])) { grid-template-columns: minmax(0, 1fr); }
+/* A result with its own name: the name on top, the text under it, both beside the picture. */
+:is(.wc-tablecard, .wc-rollcard) .table-results > li > :is(.name, .description) { grid-column: -2 / -1; min-width: 0; }
+:is(.wc-tablecard, .wc-rollcard) .table-results > li > .name { font-weight: 700; }
+:is(.wc-tablecard, .wc-rollcard) .table-results .description { line-height: 1.35; }
 :is(.wc-tablecard, .wc-rollcard) .content-link {
   background: color-mix(in srgb, currentColor 10%, transparent);
   border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
