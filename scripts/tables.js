@@ -1,7 +1,7 @@
 import { SWADE } from "./swade.js";
 import { rollPool } from "./roll.js";
 import { postRoll, postFixedDamage, toGM, vehicleOccupants, mayAct } from "./cards.js";
-import { ID, esc, actorFromUuid, BENNY_REROLL, KEEP_RESULT } from "./util.js";
+import { ID, esc, nameOf, actorFromUuid, BENNY_REROLL, KEEP_RESULT } from "./util.js";
 
 /**
  * Table results applied to tokens: the SWADE core Fear Table, Vehicle Critical Hits, Injury Table (with its Guts and Head
@@ -57,7 +57,7 @@ export async function applyFearResult(actor, results) {
     else if (/major phobia/.test(label)) lines.push("Major Phobia: add the Major Phobia Hindrance.");
     else if (/heart attack/.test(label)) lines.push(await heartAttack(actor));
   }
-  await note(actor.name, lines);
+  await note(nameOf(actor), lines);
 }
 
 /** Heart Attack: Vigor at -2. Success: Stunned. Failure: Incapacitated and dies in 2d6 rounds unless a Healing roll at -4 saves him. */
@@ -71,8 +71,8 @@ async function heartAttack(actor) {
   let ok = await rollOnce();
   while (!ok && SWADE.benniesAvailable(actor) > 0) {
     const again = await foundry.applications.api.DialogV2.confirm({
-      window: { title: `${actor.name}: Heart Attack` }, classes: ["wildcard"], rejectClose: false, yes: { ...BENNY_REROLL }, no: { ...KEEP_RESULT },
-      content: `<p>${esc(actor.name)} failed the Vigor roll against the heart attack. Spend a Benny to reroll?</p>`
+      window: { title: `${nameOf(actor)}: Heart Attack` }, classes: ["wildcard"], rejectClose: false, yes: { ...BENNY_REROLL }, no: { ...KEEP_RESULT },
+      content: `<p>${esc(nameOf(actor))} failed the Vigor roll against the heart attack. Spend a Benny to reroll?</p>`
     });
     if (!again || !(await SWADE.spendBenny(actor))) break;
     ok = await rollOnce();
@@ -193,7 +193,7 @@ export async function applyInjury(actor, results, how = "permanent") {
   if (!effects.length) return;
   try { await actor.createEmbeddedDocuments("ActiveEffect", effects); }
   catch (e) { console.warn("WildCard | couldn't add injury effects", e); lines.push("(Couldn't add the effect to the sheet; add it by hand.)"); }
-  await note(`${actor.name}: Injury`, [...lines, lasts, "Shown on the sheet's Effects tab; delete it there when it heals."]);
+  await note(`${nameOf(actor)}: Injury`, [...lines, lasts, "Shown on the sheet's Effects tab; delete it there when it heals."]);
 }
 
 /* ---------- Tests and Creative Combat ---------- */

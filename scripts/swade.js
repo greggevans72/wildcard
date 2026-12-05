@@ -1,4 +1,4 @@
-import { ID } from "./util.js";
+import { ID, nameOf } from "./util.js";
 
 /**
  * swade.js: the ONLY file that knows where SWADE keeps its data.
@@ -417,14 +417,14 @@ export const SWADE = {
     // Both available: ask which. Only one: use it.
     if (this.gmPays(a)) {
       const own = Number(a.system?.bennies?.value ?? 0), gm = Number(game.user.bennies ?? 0);
-      if (own < 1 && gm < 1) { ui.notifications.warn(`${a.name} has no bennies left, and neither does the GM.`); return false; }
+      if (own < 1 && gm < 1) { ui.notifications.warn(`${nameOf(a)} has no bennies left, and neither does the GM.`); return false; }
       let pick = own > 0 ? "own" : "gm";
       if (own > 0 && gm > 0) {
         pick = await foundry.applications.api.DialogV2.wait({
-          window: { title: `${a.name}: spend a Benny` }, classes: ["wildcard"], rejectClose: false,
+          window: { title: `${nameOf(a)}: spend a Benny` }, classes: ["wildcard"], rejectClose: false,
           content: `<p>Whose Benny? ${foundry.utils.escapeHTML(a.name)} has ${own}; the GM has ${gm}.</p>`,
           buttons: [
-            { action: "own", label: `${a.name}'s`, icon: "wc-benny-i", default: true },
+            { action: "own", label: `${nameOf(a)}'s`, icon: "wc-benny-i", default: true },
             { action: "gm", label: "GM's", icon: "wc-benny-i wc-benny-gm" }
           ]
         });
@@ -435,13 +435,13 @@ export const SWADE = {
     if (typeof a.spendBenny === "function") {
       try {
         const ok = await a.spendBenny();
-        if (ok === false) { ui.notifications.warn(`${a.name} has no bennies left.`); return false; }
+        if (ok === false) { ui.notifications.warn(`${nameOf(a)} has no bennies left.`); return false; }
         return true;
       } catch (e) { console.warn("WildCard | spendBenny failed, trying direct update", e); }
     }
     const b = a.system?.bennies;
     if (b && Number(b.value) > 0) { await a.update({ "system.bennies.value": Number(b.value) - 1 }); return true; }
-    ui.notifications.warn(`${a.name} has no bennies left.`);
+    ui.notifications.warn(`${nameOf(a)} has no bennies left.`);
     return false;
   },
   /** True when the GM is spending for a character no player owns (an NPC), so the GM's own bennies can be used. */

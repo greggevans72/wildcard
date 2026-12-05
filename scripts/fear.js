@@ -1,7 +1,7 @@
 import { SWADE } from "./swade.js";
 import { rollPool } from "./roll.js";
 import { postRoll } from "./cards.js";
-import { ID, esc, actorFromUuid } from "./util.js";
+import { ID, esc, nameOf, actorFromUuid } from "./util.js";
 import { applyFearResult } from "./tables.js";
 
 /**
@@ -43,7 +43,7 @@ async function rollFear(actor, mod) {
   const mods = [...SWADE.traitMods(actor, { attr: "spirit" })];
   if (mod) mods.push({ label: "Fear", value: mod });
   const res = await rollPool(SWADE.isWildCard(actor), SWADE.attributeDie(actor, "spirit"), mods, 1, actor);
-  await postRoll({ actor, mode: "trait", subtitle: "Fear check", res, tn: 4, outcome: { type: "fear", name: actor.name, actorUuid: actor.uuid, mod } });
+  await postRoll({ actor, mode: "trait", subtitle: "Fear check", res, tn: 4, outcome: { type: "fear", name: nameOf(actor), actorUuid: actor.uuid, mod } });
 }
 
 async function fearTable(message) {

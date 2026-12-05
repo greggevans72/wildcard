@@ -1,5 +1,5 @@
 import { SWADE } from "./swade.js";
-import { esc } from "./util.js";
+import { esc, nameOf } from "./util.js";
 import { rollPool } from "./roll.js";
 import { postRoll } from "./cards.js";
 
@@ -26,7 +26,7 @@ async function attributeCheck(actor, attr, title, extra = [], { ignoreWounds = f
 
 const bonus = (actor, path) => Number(foundry.utils.getProperty(actor, path)) || 0;
 const say = text => ui.notifications.info(text);
-const note = (actor, text) => ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content: `<div class="wc-card wc-note"><strong>${esc(actor.name)}</strong><span class="wc-sub">${esc(text)}</span></div>` });
+const note = (actor, text) => ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content: `<div class="wc-card wc-note"><strong>${esc(nameOf(actor))}</strong><span class="wc-sub">${esc(text)}</span></div>` });
 
 async function removeShaken(effect) {
   const actor = effect.parent;
@@ -40,7 +40,7 @@ async function removeShaken(effect) {
         action: "roll", label: "Roll Spirit", icon: "fa-solid fa-dice-d6", default: true,
         callback: done(async () => {
           const lvl = await attributeCheck(actor, "spirit", "Spirit test to remove Shaken", [{ label: "Unshake bonus", value: bonus(actor, "system.attributes.spirit.unShakeBonus") }]);
-          if (lvl >= 1) { await effect.delete(); say(`${actor.name} is no longer Shaken.`); failed = false; }
+          if (lvl >= 1) { await effect.delete(); say(`${nameOf(actor)} is no longer Shaken.`); failed = false; }
           else failed = true;
         })
       }];
@@ -52,8 +52,8 @@ async function removeShaken(effect) {
         if (game.user.isGM) buttons.push({ action: "gmBenny", label: "Spend a GM Benny", icon: "wc-benny-i wc-benny-gm", callback: done(async () => { failed = false; if ((await game.user.spendBenny()) !== false) { await effect.delete(); await note(actor, "The GM spent a Benny. No longer Shaken."); } else { failed = true; ui.notifications.warn("The GM has no Bennies left."); } }) });
       }
       foundry.applications.api.DialogV2.wait({
-        window: { title: `${actor.name}: Shaken` }, classes: ["wildcard"],
-        content: `<p>${esc(actor.name)} is Shaken. ${failed ? "The roll failed. Accept it, or spend a Benny to recover." : "Roll Spirit to recover?"}</p>`,
+        window: { title: `${nameOf(actor)}: Shaken` }, classes: ["wildcard"],
+        content: `<p>${esc(nameOf(actor))} is Shaken. ${failed ? "The roll failed. Accept it, or spend a Benny to recover." : "Roll Spirit to recover?"}</p>`,
         buttons, rejectClose: false,
         close: async () => { if (!processed) { await effect.resetDuration(); accepted = true; resolve(); } }
       });
@@ -66,10 +66,10 @@ async function removeStunned(effect) {
   const actor = effect.parent;
   if (!actor) return;
   const lvl = await attributeCheck(actor, "vigor", "Vigor test to remove Stunned", [{ label: "Unstun bonus", value: bonus(actor, "system.attributes.vigor.unStunBonus") }]);
-  if (lvl < 1) return say(`${actor.name} remains Stunned.`);
+  if (lvl < 1) return say(`${nameOf(actor)} remains Stunned.`);
   await effect.delete();
   if (lvl >= 2) { try { await SWADE.setStatus(actor, "vulnerable", false); } catch (e) { console.warn("WildCard | couldn't remove Vulnerable", e); } }
-  say(lvl === 1 ? `${actor.name} is no longer Stunned, but is still Vulnerable.` : `${actor.name} is no longer Stunned or Vulnerable.`);
+  say(lvl === 1 ? `${nameOf(actor)} is no longer Stunned, but is still Vulnerable.` : `${nameOf(actor)} is no longer Stunned or Vulnerable.`);
 }
 
 async function bleedOut(effect) {
@@ -82,11 +82,11 @@ async function bleedOut(effect) {
     try { await actor.deleteEmbeddedDocuments("ActiveEffect", actor.effects.filter(e => e.isTemporary).map(e => e.id)); } catch { /* none */ }
     try { await SWADE.setStatus(actor, SWADE.deadId(), true); } catch (e) { console.warn("WildCard | defeated overlay failed", e); }
     for (const t of actor.getActiveTokens()) { try { if (t.combatant) await t.combatant.update({ defeated: true }); } catch { /* not in combat */ } }
-    return say(`${actor.name} has bled out and dies.`);
+    return say(`${nameOf(actor)} has bled out and dies.`);
   }
-  if (lvl === 1) return say(`${actor.name} is still bleeding out, but hangs on.`);
+  if (lvl === 1) return say(`${nameOf(actor)} is still bleeding out, but hangs on.`);
   await effect.delete();
-  say(`${actor.name} stabilizes and is no longer Bleeding Out.`);
+  say(`${nameOf(actor)} stabilizes and is no longer Bleeding Out.`);
 }
 
 /**
@@ -105,11 +105,11 @@ export async function shakeOff(effect) {
   for (;;) {
     // The roll to shake an effect off doesn't suffer that effect's own penalty (Blind's -2 is to things that need sight).
     const lvl = await attributeCheck(actor, attr, `${Attr} to shake off ${effect.name}`, extra, { skipLabel: effect.name });
-    if (lvl >= 2) { await effect.delete(); return say(`${actor.name} shook off ${effect.name}.`); }
+    if (lvl >= 2) { await effect.delete(); return say(`${nameOf(actor)} shook off ${effect.name}.`); }
     if (lvl === 1) return stepDown(effect, actor, p);
     const pick = await foundry.applications.api.DialogV2.wait({
-      window: { title: `${actor.name}: ${effect.name}` }, classes: ["wildcard"],
-      content: `<p>${esc(actor.name)} failed to shake off ${esc(effect.name)}. Accept it, or spend a Benny to roll again.</p>`,
+      window: { title: `${nameOf(actor)}: ${effect.name}` }, classes: ["wildcard"],
+      content: `<p>${esc(nameOf(actor))} failed to shake off ${esc(effect.name)}. Accept it, or spend a Benny to roll again.</p>`,
       buttons: [
         { action: "accept", label: "Accept result", icon: "fa-solid fa-check", default: true },
         { action: "benny", label: "Spend a Benny", icon: "wc-benny-i" }
@@ -118,7 +118,7 @@ export async function shakeOff(effect) {
     });
     if (pick === "benny" && await SWADE.spendBenny(actor)) continue;
     await effect.resetDuration();
-    return say(`${actor.name} is still affected by ${effect.name}.`);
+    return say(`${nameOf(actor)} is still affected by ${effect.name}.`);
   }
 }
 
@@ -131,10 +131,10 @@ async function stepDown(effect, actor, p) {
     await effect.update({ name: effect.name.replace(/\(-\d+ steps?\)/, "(-1 step)"), "system.changes": changes.map(c => ({ ...c, value: "-2" })), "flags.wildcard.power.steps": 1 });
   } else {
     await effect.delete();
-    return say(`${actor.name} shook off ${effect.name}.`);
+    return say(`${nameOf(actor)} shook off ${effect.name}.`);
   }
   await effect.resetDuration();
-  say(`${actor.name} shook off part of it: now ${effect.name}.`);
+  say(`${nameOf(actor)} shook off part of it: now ${effect.name}.`);
 }
 
 /** Replace SWADE's callbacks with ours. Skipped if the setting is off or SWADE doesn't expose the registry. */

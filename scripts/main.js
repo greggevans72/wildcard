@@ -134,6 +134,12 @@ Hooks.once("init", () => {
     scope: "world", config: true, type: Boolean, default: true
   });
 
+  game.settings.register(ID, "numberNpcTokens", {
+    name: "Number NPC tokens",
+    hint: "Unlinked NPC tokens of the same creature get a number as they are placed: Goblin (1), Goblin (2). A token you have renamed is left alone.",
+    scope: "world", config: true, type: Boolean, default: true
+  });
+
   game.settings.register(ID, "playerFreeReroll", {
     name: "Let players use the free reroll on their own cards",
     hint: "On (default): a player also gets the free reroll button on cards they rolled themselves. Off: only the GM sees it. Only the GM can change this.",

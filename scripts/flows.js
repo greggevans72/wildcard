@@ -1,5 +1,5 @@
 import { SWADE } from "./swade.js";
-import { esc } from "./util.js";
+import { esc, nameOf } from "./util.js";
 import { askMods, rollPool } from "./roll.js";
 import { postRoll, rollDamageDirect, aimTemplate } from "./cards.js";
 import { quickOptions } from "./quickmods.js";
@@ -37,14 +37,14 @@ export async function rollSkill(actor, skill, { mods = [] } = {}) {
   const resist = attrOf(skill) || "smarts";
   const resistLabel = resist[0].toUpperCase() + resist.slice(1);
   const testOpt = tgt ? [{ cat: "target", label: `Test ${tgt.name}`, value: 0, flag: "test", hint: `${tgt.name} resists with ${resistLabel}; a win makes them Distracted or Vulnerable` }] : [];
-  const r = await askMods({ title: `${actor.name}: ${skill.name}`, kind: "trait", auto, group: groupOffer(actor), options: [...situational(actor, "trait"), ...testOpt, ...quickOptions(actor, "skill", skill.name)] });
+  const r = await askMods({ title: `${nameOf(actor)}: ${skill.name}`, kind: "trait", auto, group: groupOffer(actor), options: [...situational(actor, "trait"), ...testOpt, ...quickOptions(actor, "skill", skill.name)] });
   if (!r) return;
   if (tgt && (r.flags ?? []).includes("test")) {
     // The target rolls first; its total is the TN to beat (at least 4).
     const ta = tgt.actor;
     const def = await rollPool(wild(ta), SWADE.attributeDie(ta, resist), SWADE.traitMods(ta, { attr: resist }), 1, ta);
     const defTotal = def.shots[0].total;
-    await def.roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor: ta }), flavor: `${tgt.name} resists ${actor.name}'s Test (${skill.name}) with ${resistLabel}: ${defTotal}` });
+    await def.roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor: ta }), flavor: `${tgt.name} resists ${nameOf(actor)}'s Test (${skill.name}) with ${resistLabel}: ${defTotal}` });
     const res = await rollPool(wild(actor) || r.group, SWADE.skillDie(skill), [...auto, ...r.mods], 1, actor);
     return postRoll({ actor, mode: "trait", subtitle: `${skill.name} Test vs ${tgt.name}`, res, tn: Math.max(4, defTotal), notes: groupNote(r),
       outcome: { type: "test", name: tgt.name, actorUuid: tgt.uuid, attrLabel: resistLabel, defTotal } });
@@ -55,7 +55,7 @@ export async function rollSkill(actor, skill, { mods = [] } = {}) {
 
 export async function rollAttribute(actor, key, label) {
   const auto = SWADE.traitMods(actor, { attr: key });
-  const r = await askMods({ title: `${actor.name}: ${label}`, kind: "trait", auto, group: groupOffer(actor) });
+  const r = await askMods({ title: `${nameOf(actor)}: ${label}`, kind: "trait", auto, group: groupOffer(actor) });
   if (!r) return;
   const res = await rollPool(wild(actor) || r.group, SWADE.attributeDie(actor, key), [...auto, ...r.mods], 1, actor);
   return postRoll({ actor, mode: "trait", subtitle: label, res, tn: r.tn, notes: groupNote(r) });
@@ -162,7 +162,7 @@ export async function rollAttack(actor, weapon, { subtitle } = {}) {
 
   const r = await askMods({
     header, baseRof: rof - bonus.n, bonusLabel: bonus.label, tools: { damage: !!String(sys.damage ?? "").trim(), reload: ammo || Number(sys.shots) > 0 },
-    title: `${actor.name}: ${weapon.name}`, kind, tn, rof, options, calledShot: true, recoil: kind === "ranged", rockRoll: kind === "ranged" && SWADE.hasRockAndRoll(actor),
+    title: `${nameOf(actor)}: ${weapon.name}`, kind, tn, rof, options, calledShot: true, recoil: kind === "ranged", rockRoll: kind === "ranged" && SWADE.hasRockAndRoll(actor),
     shotsLabel: kind === "melee" ? "Fighting dice (Frenzy)" : "Shots (rate of fire)", auto: autoFor(skill), targets: targets.map(t => t.name), aimed: !!aimed,
     skills: needPick ? actor.itemTypes.skill.map(s => s.name) : null,
     defaults: {
@@ -272,7 +272,7 @@ export async function rollPower(actor, power) {
     return out;
   };
   const r = await askMods({
-    title: `${actor.name}: ${power.name}`, kind: attack ? "ranged" : "trait", auto: autoFor(skill),
+    title: `${nameOf(actor)}: ${power.name}`, kind: attack ? "ranged" : "trait", auto: autoFor(skill),
     pp: pool ? { cost, value: pool.value, max: pool.max } : null,
     targets: targets.map(t => t.name),
     defaults: attack ? {
@@ -284,7 +284,7 @@ export async function rollPower(actor, power) {
     note: [aimed ? "Aimed with the template you placed." : "",
       attack && autoRange && geo?.distance != null ? `Distance ${Math.round(geo.distance * 10) / 10}${geo.bandLabel ? `: ${geo.bandLabel} range` : ""}.` : "",
       def.cover ? `Cover: ${def.cover.label}.` : "", def.illum ? `Lighting: ${def.illum.label}.` : "",
-      free ? "No power points are spent for this power." : (pool && cost > pool.value ? `${actor.name} only has ${pool.value} power points.` : "")].filter(Boolean).join(" "),
+      free ? "No power points are spent for this power." : (pool && cost > pool.value ? `${nameOf(actor)} only has ${pool.value} power points.` : "")].filter(Boolean).join(" "),
     skills: needPick ? actor.itemTypes.skill.map(s => s.name) : null,
     options: situational(actor, attack ? "ranged" : "trait")
   });

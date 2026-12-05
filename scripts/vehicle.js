@@ -1,7 +1,7 @@
 import { SWADE } from "./swade.js";
 import { rollAttack } from "./flows.js";
 import { pickIndex, rollPool } from "./roll.js";
-import { ID, esc, BENNY_REROLL, KEEP_RESULT } from "./util.js";
+import { ID, esc, nameOf, BENNY_REROLL, KEEP_RESULT } from "./util.js";
 import { postRoll } from "./cards.js";
 
 /* ---------- Crew detection ----------
@@ -103,14 +103,14 @@ export async function fireVehicleWeapon(preset = {}) {
     for (const w of list) options.push({ vehicle: v, weapon: w, info });
   }
   if (!options.length) {
-    return ui.notifications.warn(`WildCard: ${actor.name} has no weapons assigned on a vehicle. Assign one in the vehicle's Crew tab.`);
+    return ui.notifications.warn(`WildCard: ${nameOf(actor)} has no weapons assigned on a vehicle. Assign one in the vehicle's Crew tab.`);
   }
 
   let pick = preset.weapon ? options.find(o => o.weapon.id === preset.weapon.id && o.vehicle.id === preset.vehicle?.id) : null;
   if (!pick) {
     if (options.length === 1) pick = options[0];
     else {
-      const i = await pickIndex(`${actor.name}: Vehicle weapon`,
+      const i = await pickIndex(`${nameOf(actor)}: Vehicle weapon`,
         options.map(o => `${o.weapon.name} on ${o.vehicle.name}${o.info ? ` (${o.info.role})` : ""}`), "Weapon");
       if (i == null) return;
       pick = options[i];

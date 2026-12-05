@@ -1,6 +1,6 @@
 import { SWADE } from "./swade.js";
 import { ID, esc, modSum, sign, actorOf, fa, ICON, supersede, aceNum, BENNY_SM_I } from "./util.js";
-import { powerDamageReduction } from "./power-status.js";
+import { powerDamageReduction, casterTokenFor } from "./power-status.js";
 
 /* ---------- Damage ---------- */
 /** Rebuilds the damage card from its saved state, so a GM adjustment can redraw it. */
@@ -137,7 +137,7 @@ export async function rollDamage(message, shotIdx, { benny = false, area = null 
   let targets = area?.targets ?? st.targets;
   if (!targets?.length) targets = [...game.user.targets].map(t => ({ uuid: t.document.uuid, name: t.name }));
   // A power's damage is reduced on targets with Arcane Protection (against a hostile caster) or Intangibility's raise.
-  const casterTok = actor?.getActiveTokens?.(false, true)?.[0] ?? null;
+  const casterTok = casterTokenFor(actor, targets[0]?.uuid);
   targets = targets.map(t => {
     const red = powerDamageReduction(item, casterTok, t.uuid);
     return { uuid: t.uuid, name: t.name, ...(t.cover ? { cover: t.cover } : {}), ...(red ? { reduce: red.value, reduceLabel: red.label } : {}) };

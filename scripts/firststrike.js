@@ -1,5 +1,5 @@
 import { SWADE } from "./swade.js";
-import { esc } from "./util.js";
+import { esc, nameOf } from "./util.js";
 import { pickIndex } from "./roll.js";
 import { rollAttack } from "./flows.js";
 
@@ -54,8 +54,8 @@ async function offer(holder, mover) {
   const actor = holder.actor;
   await ChatMessage.create({
     speaker: ChatMessage.getSpeaker({ token: holder }),
-    content: `<div class="wc-card wc-note"><strong>${esc(actor.name)}</strong>
-      <span class="wc-sub">${esc(mover.name)} moved next to ${esc(actor.name)}. First Strike: one free Fighting attack, once per round.</span>
+    content: `<div class="wc-card wc-note"><strong>${esc(nameOf(actor))}</strong>
+      <span class="wc-sub">${esc(mover.name)} moved next to ${esc(nameOf(actor))}. First Strike: one free Fighting attack, once per round.</span>
       <div class="wc-actions"><button type="button" data-wc-fs="1">First Strike on ${esc(mover.name)}</button></div></div>`,
     flags: { wildcard: { firstStrike: { holder: holder.uuid, mover: mover.uuid } } }
   });
@@ -68,7 +68,7 @@ async function use(message, btn) {
   if (!actor.isOwner) return ui.notifications.warn("WildCard: only the owner of this character can use First Strike.");
   if (usedThisRound(actor)) return ui.notifications.warn("WildCard: First Strike was already used this round.");
   const weapons = meleeWeapons(actor);
-  if (!weapons.length) return ui.notifications.warn(`WildCard: ${actor.name} has no Fighting weapon.`);
+  if (!weapons.length) return ui.notifications.warn(`WildCard: ${nameOf(actor)} has no Fighting weapon.`);
   let weapon = weapons[0];
   if (weapons.length > 1) {
     const i = await pickIndex("First Strike", weapons.map(w => w.name), "Weapon");

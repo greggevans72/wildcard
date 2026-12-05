@@ -1,4 +1,4 @@
-# WildCard 1.1.0
+# WildCard 1.1.1
 
 A Foundry VTT module for **Savage Worlds (SWADE)** that puts attacks, skill rolls, damage, soaking and area blasts on tidy chat cards, so most of a fight is a few clicks. Built for Foundry v13/v14 and SWADE 6.0.4.
 
@@ -25,11 +25,11 @@ WildCard isn't listed in Foundry's built-in module browser, so searching there w
 - **Vehicles.** A crew panel to fire vehicle weapons with the gunner's skill, Out of Control rolls and tables, Critical Hits tables, Maneuver Checks.
 - **Edges and rules.** Rapid Fire, Rock and Roll!, Frenzy, Marksman, No Mercy, Dead Shot, Mighty Blow, Sweep, Two-Fisted, First Strike, Elan, Heavy Armor, Called Shot, Wild Attack, Desperate Attack and more.
 - **Quick modifiers.** Add any edge or ability of your own as a checkbox in the roll dialog.
-- **Fear checks** (optional), **group rolls** for Extras, and automatic **token setup** for new tokens.
+- **Fear checks** (optional), **group rolls** for Extras, and automatic **token setup** for new tokens. NPC tokens of the same creature are **numbered** as you place them (Goblin (1), Goblin (2)), and cards show each token's own name.
 - **Themes.** Default (none), Heroic Fantasy, Dark Fantasy, Sci-Fi, Horror, Modern, Light Side, Dark Side, Cyberpunk, Western or Supers for the chat cards and dialogs. Each genre theme has its own colors, fonts and card ornaments, and carries its look onto the character, NPC, vehicle and item sheets, SWADE's windows and, if you like, the whole interface.
 
 ## Settings
-Game Settings, WildCard. The version banner at the top shows what is installed. GM settings include the table theme, how far it reaches (**Theme the sheets and interface**: Whole interface, Sheets and SWADE windows, or Off), vehicle tables, Fear checks, Desperate Attack, area damage and its template question, power effects, GM Undo, and the free reroll for players. Each player can turn off click-to-roll on sheets.
+Game Settings, WildCard. The version banner at the top shows what is installed. GM settings include the table theme, how far it reaches (**Theme the sheets and interface**: Whole interface, Sheets and SWADE windows, or Off), vehicle tables, Fear checks, Desperate Attack, area damage and its template question, power effects, numbering NPC tokens, GM Undo, and the free reroll for players. Each player can turn off click-to-roll on sheets.
 
 ## Sheets and interface
 The GM picks the table theme, and everyone sees it. It also restyles the rest of the game, built from the theme's palette, so every theme is matched with nothing extra to set up:

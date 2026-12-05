@@ -1,6 +1,6 @@
 import { SWADE } from "./swade.js";
 import { rollPool } from "./roll.js";
-import { ID, esc, actorFromUuid, modSum, sign, actorOf, fa, CRIT, ICON, supersede, aceNum, BENNY_I, BENNY_GM_I, BENNY_REROLL, KEEP_RESULT, gmIcon } from "./util.js";
+import { ID, esc, nameOf, actorFromUuid, modSum, sign, actorOf, fa, CRIT, ICON, supersede, aceNum, BENNY_I, BENNY_GM_I, BENNY_REROLL, KEEP_RESULT, gmIcon } from "./util.js";
 import { stunEffect, templateKinds, aimTemplate, areaDamage, stunTargets, executeStun, markStunned, executeDeviate } from "./area.js";
 import { applyVehicleCrit, applyInjury, executeTest } from "./tables.js";
 import { buildDamageContent, rollDamage, postFixedDamage, rollDamageDirect } from "./damage.js";
@@ -189,7 +189,7 @@ const creativeOn = () => { try { return game.settings.get(ID, "creativeCombat");
  */
 export async function postRoll({ actor, mode, subtitle, item = null, res, tn = 4, targets = [], notes = [], soak = null, kind = null, dmgMods = [], skillLabel = "", tplUuid = null, bombard = false, object = false, outcome = null, pp = null, sweepGroup = null, powerFx = null }) {
   const st = {
-    mode, actorUuid: actor.uuid, actorName: actor.name, subtitle,
+    mode, actorUuid: actor.uuid, actorName: nameOf(actor), subtitle,
     itemUuid: item?.uuid ?? null, hasDamage: !!String(item?.system?.damage ?? "").trim(),
     area: templateKinds(item).length > 0, // a burst, cone or stream weapon or power (ticked boxes, else the description)
     tplUuid, bombard, object, outcome, stun: !!stunEffect(item), tn, kind, detail: res.detail, mods: res.mods, pool: res.pool, shots: res.shots, crit: res.crit, rerolls: 0,
@@ -395,7 +395,7 @@ async function soakRoll(message, targetUuid) {
   const actor = await actorFromUuid(targetUuid);
   if (!actor) return;
   if (!actor.isOwner) return ui.notifications.warn("WildCard: only the owner of that character, or the GM, can roll a soak.");
-  if (!SWADE.isWildCard(actor)) return ui.notifications.warn(`${actor.name} is an Extra and can't soak.`);
+  if (!SWADE.isWildCard(actor)) return ui.notifications.warn(`${nameOf(actor)} is an Extra and can't soak.`);
   if (!(await SWADE.spendBenny(actor))) return;
 
   const mods = [...SWADE.traitMods(actor, { attr: "vigor" }), ...SWADE.soakMods(actor)];
@@ -474,8 +474,8 @@ async function incapacitate(actor) {
   let level = await rollOnce();
   while (level >= 0 && level < 2 && SWADE.benniesAvailable(actor) > 0) {
     const again = await foundry.applications.api.DialogV2.confirm({
-      window: { title: `${actor.name}: Incapacitation` }, classes: ["wildcard"],
-      content: `<p>${esc(actor.name)} rolled ${level ? "a success" : "a failure"} on the incapacitation roll. Spend a Benny to reroll?</p>`,
+      window: { title: `${nameOf(actor)}: Incapacitation` }, classes: ["wildcard"],
+      content: `<p>${esc(nameOf(actor))} rolled ${level ? "a success" : "a failure"} on the incapacitation roll. Spend a Benny to reroll?</p>`,
       yes: { ...BENNY_REROLL }, no: { ...KEEP_RESULT }, rejectClose: false
     });
     if (!again || !(await SWADE.spendBenny(actor))) break;
@@ -554,10 +554,10 @@ async function applyNow({ messageId, targetUuid, damage, ap, soaked = 0, heavy =
   }
   if (r.kind === "incap" && !SWADE.isVehicle(actor)) { try { extra = await incapacitate(actor); } catch (e) { console.error("WildCard | incapacitation failed", e); } }
   await ChatMessage.create({
-    content: `<div class="wc-card wc-note"><strong>${esc(actor.name)}</strong><span class="wc-sub">${esc(r.label)}${extra ? ` ${esc(extra)}` : ""}</span>
+    content: `<div class="wc-card wc-note"><strong>${esc(nameOf(actor))}</strong><span class="wc-sub">${esc(r.label)}${extra ? ` ${esc(extra)}` : ""}</span>
       <div class="wc-actions"><button type="button" class="wc-secondary wc-gm" data-wc-action="undo" data-tooltip="Undo this damage (GM only): wounds, conditions and any Injury it caused. Vehicle Critical Hits already drawn are not undone." aria-label="Undo damage">${fa("rotate-left")} Undo</button></div></div>`,
     speaker: { alias: "WildCard" },
-    flags: { [ID]: { undo: { actorUuid: actor.uuid, name: actor.name, messageId, soakFrom, targetUuid, before, after: [...(actor.statuses ?? [])] } } }
+    flags: { [ID]: { undo: { actorUuid: actor.uuid, name: nameOf(actor), messageId, soakFrom, targetUuid, before, after: [...(actor.statuses ?? [])] } } }
   });
   // A soaked target is finished on the soak card. Mark it on the damage card too, so the template check sees it as done.
   if (soakFrom) {

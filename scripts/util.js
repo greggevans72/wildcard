@@ -1,4 +1,6 @@
 export const ID = "wildcard";
+/** The name to show for an actor: an unlinked token's actor goes by its token's name (Goblin (2), or whatever the GM renamed it). */
+export const nameOf = a => (a?.isToken ? a.token?.name || a.name : a?.name) ?? "";
 export const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 /**

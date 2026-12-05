@@ -118,9 +118,11 @@ export const POWERS = {
     if (shrink) steps = Math.max(0, Math.min(steps, size + 2));
     if (!steps) return null;
     const changes = [add("system.stats.size", shrink ? -steps : steps), add("system.attributes.strength.die.sides", (shrink ? -2 : 2) * steps)];
-    const t = Number(recipient.system?.stats?.toughness?.value) || 0;
-    if (!recipient.system?.details?.autoCalcToughness) changes.push(add("system.stats.toughness.value", shrink ? -Math.min(steps, Math.max(0, t - 2)) : steps));
-    else if (shrink && t - steps < 2) changes.push(add("system.stats.toughness.value", 2 - (t - steps)));
+    // The floor of 2 is on Toughness without armour.
+    const tough = recipient.system?.stats?.toughness ?? {};
+    const base = (Number(tough.value) || 0) - (Number(tough.armor) || 0);
+    if (!recipient.system?.details?.autoCalcToughness) changes.push(add("system.stats.toughness.value", shrink ? -Math.min(steps, Math.max(0, base - 2)) : steps));
+    else if (shrink && base - steps < 2) changes.push(add("system.stats.toughness.value", Math.min(steps, 2 - (base - steps))));
     return { status: shrink ? "wc-shrink" : "wc-growth", name: `${shrink ? "Shrink" : "Growth"} (Size ${shrink ? "-" : "+"}${steps})`, duration: ROUNDS5, changes, flag: { steps } };
   } },
   "warriors-gift": { choice: "edge", make: ({ raise, choice }) => ({ status: "wc-warriors-gift", name: `Warrior's Gift (${choice.edgeName ?? "Combat Edge"}${raise && choice.improved ? ", Improved" : ""})`, duration: ROUNDS5, flag: { edge: choice.edge ?? null } }) },
@@ -188,7 +190,23 @@ function resolve(uuid) {
   return { token: null, actor: null };
 }
 const dispositionOf = (token, actor) => token?.disposition ?? actor?.prototypeToken?.disposition ?? CONST.TOKEN_DISPOSITIONS.FRIENDLY;
-const hostile = (a, b) => a * b === -1;
+/** Two dispositions on opposite sides. Secret counts as hostile (it hides a foe); Neutral is on no side. */
+export function isHostile(a, b) {
+  const side = d => d === CONST.TOKEN_DISPOSITIONS.FRIENDLY ? 1 : d < 0 ? -1 : 0;
+  return side(a) * side(b) === -1;
+}
+const hostile = isHostile;
+
+/**
+ * The caster's token, wherever the GM is looking: an unlinked token's own, else the linked actor's token on the scene given
+ * (a Scene, or the uuid of a token on it, such as a target), else one on the viewed scene.
+ */
+export function casterTokenFor(actor, near = null) {
+  if (!actor) return null;
+  if (actor.isToken) return actor.token;
+  const scene = typeof near === "string" ? resolve(near).token?.parent : near;
+  return scene?.tokens?.find(t => t.actorLink && t.actorId === actor.id) ?? actor.getActiveTokens?.(false, true)?.[0] ?? null;
+}
 
 /** Who the power lands on: the targeted tokens, or the caster when nothing is targeted or the power's range is Self. */
 function recipientsFor(power, caster, casterToken, targets) {
@@ -205,7 +223,7 @@ export function makePowerFx({ power, caster, casterToken = null, targets = [], c
   if (!powerEffectsOn()) return null;
   const spec = powerSpec(power);
   if (!spec) return null;
-  return { swid: spec.swid, choice: choice ?? {}, recipients: recipientsFor(power, caster, casterToken, targets), resist: resist ?? null };
+  return { swid: spec.swid, choice: choice ?? {}, recipients: recipientsFor(power, caster, casterToken, targets), resist: resist ?? null, casterUuid: casterToken?.uuid ?? null };
 }
 
 /** How a recipient resists: "opposed" (Spirit against the caster's total), "slumber" (Spirit against 4) or null. */
@@ -373,6 +391,8 @@ export async function executePowerApply({ messageId, op = "apply" }) {
     return msg.update({ [`flags.${ID}.powerApplied`]: [], [`flags.${ID}.powerUndone`]: true, [`flags.${ID}.powerLines`]: [...(f.powerLines ?? []), "Undone by the GM."] });
   }
   if (f.powerApplied !== undefined) return;
+  // Turned off since the casting (a later reroll): leave every effect as it is. Undo above still works.
+  if (!powerEffectsOn()) return msg.update({ [`flags.${ID}.powerApplied`]: [], [`flags.${ID}.powerLines`]: ["Apply power effects is off: nothing was put on or taken off."] });
   if (pfx.from) {
     const old = game.messages.get(pfx.from);
     if (old?.flags?.[ID]?.powerApplied?.length) {
@@ -384,7 +404,8 @@ export async function executePowerApply({ messageId, op = "apply" }) {
   try { item = fromUuidSync(st.itemUuid); } catch { /* gone */ }
   const spec = powerSpec(item);
   const caster = resolve(st.actorUuid).actor;
-  const casterToken = caster?.getActiveTokens?.(false, true)?.[0] ?? null;
+  // The casting client's own token for the caster; older cards fall back to the caster's token on the first recipient's scene.
+  const casterToken = (pfx.casterUuid ? resolve(pfx.casterUuid).token : null) ?? casterTokenFor(caster, pfx.recipients?.[0]?.uuid);
   const total = Number(st.shots?.[0]?.total) || 0;
   const success = !!spec && !st.crit && total >= st.tn;
   const lines = [], applied = [];
@@ -477,8 +498,14 @@ export function registerPowerHooks() {
     const actions = card.querySelector(".wc-actions");
     if (actions) actions.insertAdjacentHTML("beforebegin", block); else card.insertAdjacentHTML("beforeend", block);
     card.querySelector("[data-wc-power-undo]")?.addEventListener("click", ev => {
-      ev.preventDefault(); ev.currentTarget.disabled = true;
-      executePowerApply({ messageId: message.id, op: "undo" });
+      ev.preventDefault();
+      const btn = ev.currentTarget;
+      btn.disabled = true;
+      executePowerApply({ messageId: message.id, op: "undo" }).catch(e => {
+        console.error("WildCard | power Undo failed", e);
+        ui.notifications.error("WildCard: couldn't take the power's effects off. See the console (F12).");
+        btn.disabled = false;
+      });
     });
   });
 }
