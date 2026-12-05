@@ -70,7 +70,7 @@ export async function giveDialog(from, item, { to = null } = {}) {
   const out = await DialogV2.wait({
     window: { title: `Give: ${title}` }, position: { width: 400 }, content, rejectClose: false,
     buttons: [
-      { action: "give", label: "Give", icon: "fa-solid fa-hand-holding-hand", default: true,
+      { action: "give", label: "Give", icon: "fa-solid fa-handshake", default: true,
         callback: (ev, button) => ({ to: button.form.elements.to.value, qty: Math.round(Number(button.form.elements.qty?.value ?? have) || 0) }) },
       { action: "cancel", label: "Cancel", icon: "fa-solid fa-xmark", callback: () => null }
     ]
@@ -186,7 +186,7 @@ function onRenderSheet(app, el) {
     const item = actor.items.get(row.dataset.itemId);
     const controls = row.querySelector(".item-controls");
     if (!item || !isGiveable(item) || !controls || controls.querySelector(".wc-give")) continue;
-    controls.insertAdjacentHTML("afterbegin", `<button type="button" class="wc-give" data-tooltip="Give to another character" aria-label="Give ${esc(item.name)}">${fa("hand-holding-hand")}</button>`);
+    controls.insertAdjacentHTML("afterbegin", `<button type="button" class="wc-give" data-tooltip="Give to another character" aria-label="Give ${esc(item.name)}">${fa("handshake")}</button>`);
     controls.querySelector(".wc-give").addEventListener("click", ev => { ev.preventDefault(); ev.stopPropagation(); giveDialog(actor, item); });
   }
   const cur = root.querySelector('[name="system.details.currency"]');

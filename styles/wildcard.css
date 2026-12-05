@@ -397,6 +397,12 @@ body .wc-card.wc-card .wc-actions button[data-wc-fear] {
 /* Giving gear and money */
 button.wc-give, button.wc-give-money { width: auto; min-width: 0; flex: 0 0 auto; padding: 0 4px; margin: 0 2px; line-height: 1; background: transparent; border: none; box-shadow: none; color: inherit; cursor: pointer; opacity: 0.8; }
 button.wc-give:hover, button.wc-give-money:hover { opacity: 1; }
+/* SWADE's Gear rows are grids whose last column (the row's icons) is 80 px, sized for its own four icons; the Give button
+   pushed them left over the Weight figures. With Give buttons on the sheet, that column is wider in every row and header
+   (headers share the grid, so the columns stay lined up). The other columns are SWADE's. */
+.swade-official:has(.inventory .wc-give) .inventory :is(.weapon, .armor, .shield) { grid-template-columns: 32px 3fr 1fr 1fr 2fr 1fr 132px; }
+.swade-official:has(.inventory .wc-give) .inventory .consumable { grid-template-columns: 32px 3fr 4fr 1fr 132px; }
+.swade-official:has(.inventory .wc-give) .inventory .misc { grid-template-columns: 32px 7fr 1fr 132px; }
 .wc-dialog.wc-give .form-group { margin: 6px 0; }
 
 /* Party Loot stashes */
