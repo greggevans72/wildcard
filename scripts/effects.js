@@ -67,9 +67,31 @@ async function removeStunned(effect) {
   if (!actor) return;
   const lvl = await attributeCheck(actor, "vigor", "Vigor test to remove Stunned", [{ label: "Unstun bonus", value: bonus(actor, "system.attributes.vigor.unStunBonus") }]);
   if (lvl < 1) return say(`${nameOf(actor)} remains Stunned.`);
+  // SWADE's Stunned effect carries Vulnerable, so it goes with it. The rule keeps the character Vulnerable after recovering: until
+  // the end of their next turn (SWADE's usual Vulnerable), or with a raise, until the end of this turn.
   await effect.delete();
-  if (lvl >= 2) { try { await SWADE.setStatus(actor, "vulnerable", false); } catch (e) { console.warn("WildCard | couldn't remove Vulnerable", e); } }
-  say(lvl === 1 ? `${nameOf(actor)} is no longer Stunned, but is still Vulnerable.` : `${nameOf(actor)} is no longer Stunned or Vulnerable.`);
+  let ends = lvl === 1 ? "next" : "this";
+  try {
+    await SWADE.setStatus(actor, "vulnerable", true);
+    if (lvl >= 2) {
+      const v = actor.effects.find(e => e.statuses?.has("vulnerable"));
+      const turn = game.combat?.started ? game.combat.combatant : null;
+      if (v && turn?.actor && (turn.actor.uuid === actor.uuid || turn.actorId === actor.id)) await v.setFlag("wildcard", "endsTurn", turn.id);
+      else if (v) { await v.delete(); ends = null; }
+    }
+  } catch (e) { console.warn("WildCard | couldn't set Vulnerable after Stunned", e); }
+  say(ends === "next" ? `${nameOf(actor)} is no longer Stunned, but stays Vulnerable until the end of their next turn.`
+    : ends === "this" ? `${nameOf(actor)} is no longer Stunned, and Vulnerable only until the end of this turn.`
+    : `${nameOf(actor)} is no longer Stunned or Vulnerable.`);
+}
+
+/** Vulnerable that lasts "until the end of this turn" (a raise on the Stunned roll): taken off when that combatant's turn ends. */
+function endTurnEffects(combat, prior) {
+  const c = combat.combatants.get(prior?.combatantId);
+  const actor = c?.actor;
+  if (!actor) return;
+  const gone = actor.effects.filter(e => e.flags?.wildcard?.endsTurn === c.id).map(e => e.id);
+  if (gone.length) actor.deleteEmbeddedDocuments("ActiveEffect", gone).catch(e => console.warn("WildCard | couldn't end a turn's effect", e));
 }
 
 async function bleedOut(effect) {
@@ -139,6 +161,9 @@ async function stepDown(effect, actor, p) {
 
 /** Replace SWADE's callbacks with ours. Skipped if the setting is off or SWADE doesn't expose the registry. */
 export function registerEffectRolls() {
+  Hooks.on("combatTurnChange", (combat, prior) => {
+    if (game.users.activeGM?.isSelf) endTurnEffects(combat, prior);
+  });
   try {
     // WildCard's own shake-off statuses always need their roll (SWADE has none for them), whatever the setting below.
     const shakers = game.swade?.effectCallbacks;

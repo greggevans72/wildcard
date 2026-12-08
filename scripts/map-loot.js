@@ -10,9 +10,9 @@ import { isDropBase, lootOn, isGiveable, isPerson, money, moneyName, actsFor, tr
  * - A FOE is an NPC token the GM marks Lootable (token HUD button). Marking gives players Limited on that token (the delta's
  *   ownership for an unlinked token; the actor's default for a linked one, restored when unmarked), because Foundry only lets a
  *   user double-click a token whose actor they can at least see.
- * - Double-clicking a loot token opens the loot window (Token#_onClickLeft2 is wrapped once, guarded by `wcLoot`, and falls back to
- *   the original for every other token; the GM double-clicking a foe still gets its sheet). Players must have a token of a
- *   character they act for within `lootRange` squares.
+ * - Double-clicking a loot token opens the loot window (Token#_onClickLeft2 is wrapped with libWrapper when it is installed, else
+ *   patched once, guarded by `wcLoot`; every other token gets the original, and the GM double-clicking a foe still gets its sheet).
+ *   Players must have a token of a character they act for within `lootRange` squares.
  * - Dropping an item on the map: on a loot drop or chest puts it in; on empty ground makes a new loot drop (the GM always; players only with
  *   "mapDrop" on, near their token). Compendium and sidebar items are copied (GM only); items from a sheet move.
  * Every change runs on the active GM's client (socket type "drop"), one at a time.
@@ -480,23 +480,38 @@ export function registerMapLoot() {
   const refresh = () => { for (const [uuid, w] of windows) { if (!w.rendered) continue; if (!w.tok || !lootInfo(w.tok)) { w.close(); windows.delete(uuid); } else w.render(); } };
   const later = foundry.utils.debounce(refresh, 50);
   for (const h of ["createItem", "updateItem", "deleteItem", "updateActor", "updateToken", "deleteToken"]) Hooks.on(h, () => { if (windows.size) later(); });
-  Hooks.once("ready", () => {
-    const T = foundry.canvas.placeables.Token.prototype;
-    const orig = T._onClickLeft2;
-    if (orig?.wcLoot) return;
-    const wrapped = function (event) {
-      try {
-        const info = lootInfo(this.document);
-        const on = !!info && lootOn(info.kind === "merchant" ? "merchants" : ON);
-        const sheetWanted = game.user.isGM && (info?.kind === "foe" || event?.altKey);
-        if (on && !sheetWanted && openLoot(this.document)) return;
-        // Switched off: a loot token or merchant still carries the Limited permission it was given, so a player's double-click
-        // would show its limited sheet. Do nothing instead.
-        if (info && !on && !game.user.isGM) return;
-      } catch (e) { console.error("WildCard | loot double-click", e); }
-      return orig.call(this, event);
-    };
-    wrapped.wcLoot = true;
-    T._onClickLeft2 = wrapped;
-  });
+  Hooks.once("ready", wrapDoubleClick);
+}
+
+const CLICK_TARGET = "foundry.canvas.placeables.Token.prototype._onClickLeft2";
+
+/** A double-click on a loot token: true if WildCard handled it, so the token's own double-click (its sheet) doesn't run. */
+function lootDoubleClick(token, event) {
+  try {
+    const info = lootInfo(token.document);
+    const on = !!info && lootOn(info.kind === "merchant" ? "merchants" : ON);
+    const sheetWanted = game.user.isGM && (info?.kind === "foe" || event?.altKey);
+    if (on && !sheetWanted && openLoot(token.document)) return true;
+    // Switched off: a loot token or merchant still carries the Limited permission it was given, so a player's double-click
+    // would show its limited sheet. Do nothing instead.
+    if (info && !on && !game.user.isGM) return true;
+  } catch (e) { console.error("WildCard | loot double-click", e); }
+  return false;
+}
+
+/** Wrapped with libWrapper when it is installed, so other modules can wrap it too; without it, patched once directly. */
+function wrapDoubleClick() {
+  const T = foundry.canvas.placeables.Token.prototype;
+  const orig = T._onClickLeft2;
+  if (!orig) return;
+  if (globalThis.libWrapper) {
+    try {
+      libWrapper.register(ID, CLICK_TARGET, function (wrapped, event, ...args) { return lootDoubleClick(this, event) ? undefined : wrapped(event, ...args); }, "MIXED");
+      return;
+    } catch (e) { console.warn("WildCard | libWrapper couldn't wrap the token double-click; patching it directly", e); }
+  }
+  if (orig.wcLoot) return;
+  const wrapped = function (event, ...args) { return lootDoubleClick(this, event) ? undefined : orig.call(this, event, ...args); };
+  wrapped.wcLoot = true;
+  T._onClickLeft2 = wrapped;
 }

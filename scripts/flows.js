@@ -1,6 +1,6 @@
 import { SWADE } from "./swade.js";
 import { esc, nameOf } from "./util.js";
-import { askMods, rollPool } from "./roll.js";
+import { askMods, rollPool, extraCritCheck } from "./roll.js";
 import { postRoll, rollDamageDirect, aimTemplate } from "./cards.js";
 import { quickOptions } from "./quickmods.js";
 import { powerSpec, powerEffectsOn, makePowerFx, askPowerChoice, rollResistance, castingPenalties, empathyMods } from "./power-status.js";
@@ -29,28 +29,33 @@ const situational = (actor, kind) => {
 };
 
 /* ---------- Skills and attributes ---------- */
-export async function rollSkill(actor, skill, { mods = [] } = {}) {
+/**
+ * `outcome`: what the roll is for, shown on its card (a vehicle's Maneuver Check). A Test replaces it.
+ * `skill` may be null for an unskilled roll (d4-2); `name` then names the skill being attempted.
+ */
+export async function rollSkill(actor, skill, { mods = [], outcome = null, name = null } = {}) {
+  const label = skill?.name ?? (name ? `${name} (unskilled)` : "Unskilled");
   const targets = targetsNow();
-  const auto = [...SWADE.traitMods(actor, { skill, attr: attrOf(skill) }), ...mods, ...empathyMods(actor, skill.name, targets)];
+  const auto = [...SWADE.traitMods(actor, { skill, attr: attrOf(skill) }), ...mods, ...empathyMods(actor, skill?.name ?? name, targets)];
   // A Test (SWADE): with one token targeted, the skill can be used against it. The target resists with the skill's linked attribute.
   const tgt = targets.length === 1 && targets[0].actor && !SWADE.isVehicle(targets[0].actor) ? targets[0] : null;
   const resist = attrOf(skill) || "smarts";
   const resistLabel = resist[0].toUpperCase() + resist.slice(1);
   const testOpt = tgt ? [{ cat: "target", label: `Test ${tgt.name}`, value: 0, flag: "test", hint: `${tgt.name} resists with ${resistLabel}; a win makes them Distracted or Vulnerable` }] : [];
-  const r = await askMods({ title: `${nameOf(actor)}: ${skill.name}`, kind: "trait", auto, group: groupOffer(actor), options: [...situational(actor, "trait"), ...testOpt, ...quickOptions(actor, "skill", skill.name)] });
+  const r = await askMods({ title: `${nameOf(actor)}: ${label}`, kind: "trait", auto, group: groupOffer(actor), options: [...situational(actor, "trait"), ...testOpt, ...quickOptions(actor, "skill", skill?.name ?? name ?? "")] });
   if (!r) return;
   if (tgt && (r.flags ?? []).includes("test")) {
     // The target rolls first; its total is the TN to beat (at least 4).
     const ta = tgt.actor;
     const def = await rollPool(wild(ta), SWADE.attributeDie(ta, resist), SWADE.traitMods(ta, { attr: resist }), 1, ta);
     const defTotal = def.shots[0].total;
-    await def.roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor: ta }), flavor: `${tgt.name} resists ${nameOf(actor)}'s Test (${skill.name}) with ${resistLabel}: ${defTotal}` });
+    await def.roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor: ta }), flavor: `${tgt.name} resists ${nameOf(actor)}'s Test (${label}) with ${resistLabel}: ${defTotal}` });
     const res = await rollPool(wild(actor) || r.group, SWADE.skillDie(skill), [...auto, ...r.mods], 1, actor);
-    return postRoll({ actor, mode: "trait", subtitle: `${skill.name} Test vs ${tgt.name}`, res, tn: Math.max(4, defTotal), notes: groupNote(r),
+    return postRoll({ actor, mode: "trait", subtitle: `${label} Test vs ${tgt.name}`, res, tn: Math.max(4, defTotal), notes: groupNote(r),
       outcome: { type: "test", name: tgt.name, actorUuid: tgt.uuid, attrLabel: resistLabel, defTotal } });
   }
   const res = await rollPool(wild(actor) || r.group, SWADE.skillDie(skill), [...auto, ...r.mods], 1, actor);
-  return postRoll({ actor, mode: "trait", subtitle: skill.name, res, tn: r.tn, notes: groupNote(r) });
+  return postRoll({ actor, mode: "trait", subtitle: outcome?.type === "maneuver" ? `${label}: Maneuver Check (${outcome.name})` : label, res, tn: r.tn, notes: groupNote(r), outcome });
 }
 
 export async function rollAttribute(actor, key, label) {
@@ -82,9 +87,13 @@ export async function rollAttack(actor, weapon, { subtitle } = {}) {
   const rof = (kind === "ranged" ? SWADE.rof(weapon) : 1) + bonus.n;
   const options = [];
   if (kind === "melee") options.push({ cat: "attack", label: "Wild Attack", value: 2, dmg: 2, hint: "+2 damage, then you are Vulnerable until your next turn", group: "wild" });
-  if (kind === "melee") {
-    const imp = SWADE.hasEdge(actor, "improved-sweep");
-    if (imp || SWADE.hasEdge(actor, "sweep")) options.push({ cat: "attack", label: imp ? "Improved Sweep" : "Sweep", value: imp ? 0 : -2, hint: "one roll against every adjacent foe, each at its own Parry", group: "sweep" });
+  // Sweep (SWADE): one Fighting roll against everyone adjacent, friend and foe; Improved Sweep avoids allies. Either is -2 without a
+  // two-handed weapon.
+  const improvedSweep = SWADE.hasEdge(actor, "improved-sweep");
+  if (kind === "melee" && (improvedSweep || SWADE.hasEdge(actor, "sweep"))) {
+    const twoHanded = Number(weapon.system?.equipStatus) === 5 || /two[\s-]hand/i.test(String(weapon.system?.notes ?? ""));
+    options.push({ cat: "attack", label: improvedSweep ? "Improved Sweep" : "Sweep", value: twoHanded ? 0 : -2, group: "sweep",
+      hint: `one roll against ${improvedSweep ? "every adjacent foe (allies are avoided)" : "everyone adjacent, allies too"}, each at its own Parry${twoHanded ? "" : "; -2 without a two-handed weapon"}` });
   }
   if (kind === "melee" && (() => { try { return game.settings.get("wildcard", "desperateAttack"); } catch { return false; } })()) {
     options.push({ cat: "attack", label: "Desperate Attack", value: 2, dmg: -2, hint: "+2 to hit, -2 damage", group: "wild" });
@@ -143,7 +152,7 @@ export async function rollAttack(actor, weapon, { subtitle } = {}) {
   const autoFor = sk => {
     const out = SWADE.traitMods(actor, { skill: sk, attr: attrOf(sk) });
     out.push(...SWADE.attackMods(actor, weapon, kind));
-    const ms = SWADE.minStrPenalty(actor, weapon);
+    const ms = SWADE.minStrPenalty(actor, weapon, kind);
     if (ms) out.push(ms);
     if (targets[0]?.actor) out.push(...SWADE.targetAttackMods(targets[0].actor, kind));
     if (autoRange && geo.scale) out.push(geo.scale);
@@ -207,9 +216,10 @@ export async function rollAttack(actor, weapon, { subtitle } = {}) {
   let sweepTargets = [];
   if (sweep) {
     const me = SWADE.attackerToken(actor, weapon), scene = me?.parent;
-    sweepTargets = !me ? [] : scene.tokens.filter(t => t !== me && t.actor && t.disposition * me.disposition === -1
+    // Improved Sweep avoids allies; plain Sweep hits everyone adjacent.
+    sweepTargets = !me ? [] : scene.tokens.filter(t => t !== me && t.actor && !SWADE.isVehicle(t.actor) && (!improvedSweep || t.disposition * me.disposition === -1)
       && !["defeated", "dead", "incapacitated"].some(s => t.actor.statuses?.has?.(s)) && SWADE.isAdjacent(me, t));
-    if (!sweepTargets.length) ui.notifications.warn("WildCard: Sweep found no adjacent foes. Rolling against your current target instead.");
+    if (!sweepTargets.length) ui.notifications.warn(`WildCard: Sweep found nobody adjacent${improvedSweep ? " to attack" : ""}. Rolling against your current target instead.`);
   }
   const skillLabel = skill ? `${skill.name} d${Number(skill.system?.die?.sides) || 4}${Number(skill.system?.die?.modifier) ? (skill.system.die.modifier > 0 ? "+" : "") + skill.system.die.modifier : ""}` : "Unskilled (d4-2)";
   if (sweepTargets.length) {
@@ -217,7 +227,7 @@ export async function rollAttack(actor, weapon, { subtitle } = {}) {
     let last;
     const sweepGroup = foundry.utils.randomID();
     for (const t of sweepTargets) {
-      last = await postRoll({ actor, mode: "attack", subtitle: `${subtitle ?? weapon.name} (Sweep)`, item: weapon, res, tn: SWADE.parry(t.actor), targets: [{ uuid: t.uuid, name: t.name }], notes: [...notes, `Sweep: the same roll against ${sweepTargets.length} adjacent foes`], kind, dmgMods: r.dmg ?? [], skillLabel, object, sweepGroup });
+      last = await postRoll({ actor, mode: "attack", subtitle: `${subtitle ?? weapon.name} (Sweep)`, item: weapon, res, tn: SWADE.parry(t.actor), targets: [{ uuid: t.uuid, name: t.name }], notes: [...notes, `Sweep: the same roll against ${sweepTargets.length} adjacent ${improvedSweep ? "foes" : "targets, allies included"}`], kind, dmgMods: r.dmg ?? [], skillLabel, object, sweepGroup });
     }
     return last;
   }
@@ -260,7 +270,12 @@ export async function rollPower(actor, power) {
   const rawRange = String(power.system?.range ?? "").trim();
   const rangeSrc = { actor: power.actor, system: { range: /^\d+\s*\/\s*\d+\s*\/\s*\d+$/.test(rawRange) ? rawRange : "" } };
   const geo = attack ? SWADE.attackGeometry(actor, rangeSrc, tokenDoc, "ranged") : null;
-  const def = attack && autoRange ? SWADE.defense(actor, power, SWADE.attackerToken(actor, power), tokenDoc, "ranged") : { cover: null, illum: null, extras: [] };
+  const srcTok = attack ? SWADE.attackerToken(actor, power) : null;
+  const def = attack && autoRange ? SWADE.defense(actor, power, srcTok, tokenDoc, "ranged") : { cover: null, illum: null, extras: [] };
+  // An attack power cast at an adjacent foe is a ranged attack in melee: it hits on the foe's Parry. It still activates (and spends
+  // its points) on a 4.
+  const adjacent = attack && !!srcTok && !!tokenDoc?.actor && SWADE.isAdjacent(srcTok, tokenDoc);
+  const parryTn = adjacent ? SWADE.parry(tokenDoc.actor) : null;
   // Arcane Protection on a hostile target makes the casting harder.
   const arcaneProt = castingPenalties(power, actor, casterToken, targets);
   const autoFor = sk => {
@@ -282,36 +297,48 @@ export async function rollPower(actor, power) {
     } : {},
     defaultLabels: { cover: def.cover?.label, light: def.illum?.label },
     note: [aimed ? "Aimed with the template you placed." : "",
+      adjacent ? `Attack power in melee: it activates on a 4, and hits on ${parryTn} (the target's Parry).` : "",
       attack && autoRange && geo?.distance != null ? `Distance ${Math.round(geo.distance * 10) / 10}${geo.bandLabel ? `: ${geo.bandLabel} range` : ""}.` : "",
       def.cover ? `Cover: ${def.cover.label}.` : "", def.illum ? `Lighting: ${def.illum.label}.` : "",
-      free ? "No power points are spent for this power." : (pool && cost > pool.value ? `${nameOf(actor)} only has ${pool.value} power points.` : "")].filter(Boolean).join(" "),
+      free ? "No power points are spent for this power." : (pool && cost > pool.value ? `${nameOf(actor)} only has ${pool.value} power points: casting with fewer is Shorting (-1 per point short, and a failure is a Critical Failure).` : "")].filter(Boolean).join(" "),
     skills: needPick ? actor.itemTypes.skill.map(s => s.name) : null,
     options: situational(actor, attack ? "ranged" : "trait")
   });
   if (!r) return dropAim();
   if (needPick) skill = SWADE.findSkill(actor, r.skill);
 
-  const res = await rollPool(wild(actor), SWADE.skillDie(skill), [...autoFor(skill), ...r.mods], 1, actor);
+  // Shorting (SWADE): casting with fewer points than the power needs (the cost, or more if the caster raised it for modifiers)
+  // is -1 per point short, and failing a shorted roll is a Critical Failure.
+  const spendable = pool ? Math.min(r.pp, pool.value) : 0;
+  const short = pool ? Math.max(0, Math.max(cost, r.pp) - spendable) : 0;
+  const castTn = adjacent ? 4 : r.tn;
+  const res = await rollPool(wild(actor), SWADE.skillDie(skill), [...autoFor(skill), ...r.mods, ...(short ? [{ label: "Shorting", value: -short }] : [])], 1, actor);
+  const notes = [];
+  const extraCrit = await extraCritCheck(res);
+  if (extraCrit) notes.push(extraCrit);
+  const shortCrit = !!short && !res.crit && res.shots[0].total < castTn;
+  if (shortCrit) res.crit = true;
 
   // Power points: full cost on a success, 1 on a failure (SWADE core rule). ppState is carried on the card so a
   // later Benny reroll that flips success/failure can correct how many points were actually spent.
-  const notes = [];
-  const success = !res.crit && res.shots[0].total >= r.tn;
+  const success = !res.crit && res.shots[0].total >= castTn;
   let ppState = null;
   if (pool) {
-    const spend = success ? r.pp : (r.pp > 0 ? Math.min(1, pool.value) : 0);
+    const spend = success ? spendable : (r.pp > 0 || short ? Math.min(1, pool.value) : 0);
+    const base = { poolKey: pool.key, cost: spendable, tn: castTn, short, shortCrit };
     if (spend > 0) {
       const pp = await SWADE.spendPP(actor, power, spend);
       if (pp) {
         notes.push(`Power points ${pp.before} to ${pp.after}${success ? "" : " (failed: lose 1)"}`);
-        ppState = { poolKey: pool.key, cost: r.pp, spent: pp.before - pp.after };
+        ppState = { ...base, spent: pp.before - pp.after };
       }
-    } else ppState = { poolKey: pool.key, cost: r.pp, spent: 0 };
+    } else ppState = { ...base, spent: 0 };
   } else if (!free) notes.push("No power point pool found. Adjust power points by hand.");
-  if (res.crit) notes.push("Critical failure: apply Backlash if your table uses it.");
+  if (short) notes.push(`Shorting: ${short} point${short > 1 ? "s" : ""} short, -${short}${shortCrit ? "; the roll failed, so it is a Critical Failure" : ""}`);
+  if (res.crit) notes.push("Backlash: a level of Fatigue, and all the caster's active powers end. Use the Backlash button.");
 
   // Resisted powers (Puppet, Slumber, Growth on a foe ...): each recipient rolls Spirit now, so a Benny reroll compares against the same rolls.
   const powerFx = spec ? makePowerFx({ power, caster: actor, casterToken, targets, choice }) : null;
   if (powerFx) powerFx.resist = await rollResistance(spec, power, actor, casterToken, powerFx.recipients);
-  return postRoll({ actor, mode: "power", subtitle: power.name, item: power, res, tn: r.tn, targets, notes, tplUuid: aimed?.tpl.document.uuid ?? null, pp: ppState, powerFx });
+  return postRoll({ actor, mode: "power", subtitle: power.name, item: power, res, tn: parryTn ?? r.tn, targets, notes, tplUuid: aimed?.tpl.document.uuid ?? null, pp: ppState ?? (adjacent ? { tn: castTn } : null), powerFx });
 }

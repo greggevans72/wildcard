@@ -118,7 +118,11 @@ export async function fireVehicleWeapon(preset = {}) {
   }
   return rollAttack(actor, pick.weapon, { subtitle: `${pick.weapon.name} on ${pick.vehicle.name}` });
 }
-export async function outOfControl(vehicle) {
+/**
+ * The roll to avoid Out of Control, then the vehicle goes Out of Control on a failure. `marks` (optional) collects the statuses the
+ * table put on people aboard ({uuid, status}), so a damage Undo can take them off again.
+ */
+export async function outOfControl(vehicle, marks = null) {
   const op = SWADE.operator(vehicle);
   if (!op) return "No operator: nobody rolls to avoid Out of Control.";
   const skill = SWADE.operatorSkill(vehicle, op);
@@ -142,13 +146,18 @@ export async function outOfControl(vehicle) {
     ok = await rollOnce();
   }
   if (ok) return `${vehicle.name} avoids Out of Control.`;
+  return goOutOfControl(vehicle, marks);
+}
+
+/** The vehicle goes Out of Control: it is marked, and the Out of Control table (set in the WildCard settings) is drawn and applied. */
+export async function goOutOfControl(vehicle, marks = null) {
   try { await vehicle.update({ "system.status.isOutOfControl": true }); } catch (e) { console.warn("WildCard | couldn't mark Out of Control", e); }
   const id = (() => { try { return game.settings.get(ID, "outOfControlTable"); } catch { return ""; } })();
   let applied = "";
   if (id) {
     try {
       const table = await fromUuid(id);
-      if (table) { const drawn = await table.draw(); applied = await applyOutOfControlResult(vehicle, drawn?.results ?? []); }
+      if (table) { const drawn = await table.draw(); applied = await applyOutOfControlResult(vehicle, drawn?.results ?? [], marks); }
     } catch (e) { console.warn("WildCard | Out of Control table failed", e); }
   }
   return `${vehicle.name} is Out of Control${id ? "" : ". Choose an Out of Control table in the WildCard settings to roll on it automatically."}${applied}`;
@@ -177,7 +186,7 @@ export async function vehicleOccupants(vehicle) {
  * "The vehicle and everyone on board is Vulnerable"). Reads the drawn result's text, so any table worded that way works.
  * Wounds and Critical Hits in a result are left to the GM. Returns a sentence for the damage card.
  */
-export async function applyOutOfControlResult(vehicle, results) {
+export async function applyOutOfControlResult(vehicle, results, marks = null) {
   const text = results.map(r => `${r.name ?? ""} ${r.description ?? r.text ?? ""}`).join(" ")
     .replace(/@\w+\[[^\]]*\]\{([^}]*)\}/g, "$1").replace(/<[^>]+>/g, " ");
   const aboard = /\b(everyone|everybody|all (?:crew|passengers|occupants))\b/i.test(text);
@@ -189,7 +198,14 @@ export async function applyOutOfControlResult(vehicle, results) {
   const parts = [];
   for (const c of conds) {
     const hit = [];
-    for (const a of people) { try { await SWADE.setStatus(a, c, true); hit.push(a.name); } catch (e) { console.warn(`WildCard | couldn't mark ${a.name} ${c}`, e); } }
+    for (const a of people) {
+      try {
+        const had = a.statuses?.has(c);
+        await SWADE.setStatus(a, c, true);
+        hit.push(a.name);
+        if (!had && marks) marks.push({ uuid: a.uuid, status: c });
+      } catch (e) { console.warn(`WildCard | couldn't mark ${a.name} ${c}`, e); }
+    }
     if (vehicleToo) { try { await SWADE.setStatus(vehicle, c, true); hit.unshift(vehicle.name); } catch (e) { console.warn(`WildCard | couldn't mark ${vehicle.name} ${c}`, e); } }
     const label = c[0].toUpperCase() + c.slice(1);
     parts.push(hit.length ? `${label}: ${hit.join(", ")}` : `${label}: nobody aboard (no crew on the vehicle's Crew tab)`);

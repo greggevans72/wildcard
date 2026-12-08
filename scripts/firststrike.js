@@ -4,8 +4,8 @@ import { pickIndex } from "./roll.js";
 import { rollAttack } from "./flows.js";
 
 /**
- * First Strike: once per round (every time, with Improved First Strike), a free Fighting attack against a foe
- * who moves adjacent. The GM's client notices the move and posts a card with a button for the player (or GM)
+ * First Strike: once per round, a free Fighting attack against a foe who moves adjacent. Improved First Strike: against up to
+ * three foes per round, one attack each. The GM's client notices the move and posts a card with a button for the player (or GM)
  * who owns the hero.
  */
 const FLAG = "firstStrike";
@@ -44,18 +44,26 @@ const isMelee = w => {
 const meleeWeapons = actor => actor.items.filter(i => i.type === "weapon" && isMelee(i));
 const hasImproved = a => SWADE.hasEdge(a, "improved-first-strike");
 
-function usedThisRound(actor) {
-  if (hasImproved(actor)) return false; // Improved First Strike: not limited to once per round.
+/** This round's free attacks so far: { count, foes } (foes: the movers' token uuids). */
+function thisRound(actor) {
   const c = game.combat, f = actor.getFlag("wildcard", FLAG);
-  return !!(c && f && f.combat === c.id && f.round === c.round);
+  if (!(c && f && f.combat === c.id && f.round === c.round)) return { count: 0, foes: [] };
+  return { count: Number(f.count) || 1, foes: Array.isArray(f.foes) ? f.foes : [] };
+}
+/** No free attack left against this mover: First Strike once a round; Improved, three a round and one per foe. */
+function usedThisRound(actor, moverUuid = null) {
+  const r = thisRound(actor);
+  if (!hasImproved(actor)) return r.count >= 1;
+  return r.count >= 3 || (!!moverUuid && r.foes.includes(moverUuid));
 }
 
 async function offer(holder, mover) {
   const actor = holder.actor;
+  const rule = hasImproved(actor) ? "Improved First Strike: a free Fighting attack against up to three foes a round, one each" : "First Strike: one free Fighting attack, once per round";
   await ChatMessage.create({
     speaker: ChatMessage.getSpeaker({ token: holder }),
     content: `<div class="wc-card wc-note"><strong>${esc(nameOf(actor))}</strong>
-      <span class="wc-sub">${esc(mover.name)} moved next to ${esc(nameOf(actor))}. First Strike: one free Fighting attack, once per round.</span>
+      <span class="wc-sub">${esc(mover.name)} moved next to ${esc(nameOf(actor))}. ${rule}.</span>
       <div class="wc-actions"><button type="button" data-wc-fs="1">First Strike on ${esc(mover.name)}</button></div></div>`,
     flags: { wildcard: { firstStrike: { holder: holder.uuid, mover: mover.uuid } } }
   });
@@ -66,7 +74,7 @@ async function use(message, btn) {
   const holder = await fromUuid(f.holder), mover = await fromUuid(f.mover), actor = holder?.actor;
   if (!actor || !mover) return ui.notifications.warn("WildCard: that token is gone.");
   if (!actor.isOwner) return ui.notifications.warn("WildCard: only the owner of this character can use First Strike.");
-  if (usedThisRound(actor)) return ui.notifications.warn("WildCard: First Strike was already used this round.");
+  if (usedThisRound(actor, mover.uuid)) return ui.notifications.warn(hasImproved(actor) ? `WildCard: no Improved First Strike left against ${mover.name} this round.` : "WildCard: First Strike was already used this round.");
   const weapons = meleeWeapons(actor);
   if (!weapons.length) return ui.notifications.warn(`WildCard: ${nameOf(actor)} has no Fighting weapon.`);
   let weapon = weapons[0];
@@ -80,7 +88,10 @@ async function use(message, btn) {
   // Mark the round's use only once the attack actually happens, so cancelling the weapon-pick or roll dialog
   // doesn't burn First Strike for the round. rollAttack() resolves to the created card, or undefined if cancelled.
   const posted = await rollAttack(actor, weapon, { subtitle: "First Strike (free attack)" });
-  if (posted) await actor.setFlag("wildcard", FLAG, { combat: game.combat?.id ?? null, round: game.combat?.round ?? 0 });
+  if (posted) {
+    const r = thisRound(actor);
+    await actor.setFlag("wildcard", FLAG, { combat: game.combat?.id ?? null, round: game.combat?.round ?? 0, count: r.count + 1, foes: [...r.foes, mover.uuid] });
+  }
   else btn.disabled = false;
 }
 
@@ -109,7 +120,7 @@ export function registerFirstStrike() {
       for (const t of scene.tokens) {
         if (t.id === doc.id || !t.actor || t.disposition * doc.disposition !== -1) continue;
         if (statusIn(t.actor, HOLDER_OUT) || !(SWADE.hasEdge(t.actor, "first-strike") || hasImproved(t.actor))) continue;
-        if (!combat.combatants.some(c => c.tokenId === t.id) || usedThisRound(t.actor)) continue;
+        if (!combat.combatants.some(c => c.tokenId === t.id) || usedThisRound(t.actor, doc.uuid)) continue;
         if (touching(scene, old, rect(t)) || !touching(scene, now, rect(t))) continue;
         if (!meleeWeapons(t.actor).length) continue;
         await offer(t, doc);

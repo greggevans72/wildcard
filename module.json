@@ -2,7 +2,7 @@
   "id": "wildcard",
   "title": "WildCard",
   "description": "Lightweight combat and vehicle-crew automation for Savage Worlds (SWADE). Gunners fire vehicle weapons with their own skills; no weapon copying needed. Genre themes for the chat cards, sheets and (optionally) the whole interface.",
-  "version": "1.1.2",
+  "version": "1.2.0",
   "compatibility": {
     "minimum": "13",
     "verified": "14"
@@ -30,7 +30,7 @@
   "license": "LICENSE",
   "url": "https://github.com/greggevans72/wildcard",
   "manifest": "https://github.com/greggevans72/wildcard/releases/latest/download/module.json",
-  "download": "https://github.com/greggevans72/wildcard/releases/download/v1.1.2/wildcard.zip",
+  "download": "https://github.com/greggevans72/wildcard/releases/download/v1.2.0/wildcard.zip",
   "readme": "https://github.com/greggevans72/wildcard#readme",
   "bugs": "https://github.com/greggevans72/wildcard/issues"
 }

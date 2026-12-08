@@ -1,15 +1,15 @@
 import { SWADE } from "./swade.js";
-import { rollPool } from "./roll.js";
+import { rollPool, extraCritCheck } from "./roll.js";
 import { ID, esc, nameOf, actorFromUuid, modSum, sign, actorOf, fa, CRIT, ICON, supersede, aceNum, BENNY_I, BENNY_GM_I, BENNY_REROLL, KEEP_RESULT, gmIcon } from "./util.js";
 import { stunEffect, templateKinds, aimTemplate, areaDamage, stunTargets, executeStun, markStunned, executeDeviate } from "./area.js";
 import { applyVehicleCrit, applyInjury, executeTest } from "./tables.js";
 import { buildDamageContent, rollDamage, postFixedDamage, rollDamageDirect } from "./damage.js";
-import { outOfControl, vehicleOccupants } from "./vehicle.js";
+import { outOfControl, vehicleOccupants, goOutOfControl } from "./vehicle.js";
 import { executeOffer } from "./trade.js";
 import { sanitizeStashPayload, executeStash } from "./party-loot.js";
 import { sanitizeDropPayload, executeDrop } from "./map-loot.js";
 import { sanitizeShopPayload, executeShop } from "./merchant.js";
-import { powerSpec, powerEffectsOn, requestPowerApply, executePowerApply, powerRequestAllowed, registerPowerHooks } from "./power-status.js";
+import { powerSpec, powerEffectsOn, requestPowerApply, executePowerApply, powerRequestAllowed, registerPowerHooks, executeBacklash, backlashAllowed } from "./power-status.js";
 
 const SOCKET = `module.${ID}`;
 const soakedBy = total => (total >= 4 ? Math.floor(total / 4) : 0);
@@ -51,8 +51,9 @@ export function buildContent(st) {
       return { total: s.total, hit: false, tone: n ? (n > 1 ? "raise" : "hit") : "miss",
         verdict: st.crit ? CRIT : (n ? `Soaks ${n} wound${n > 1 ? "s" : ""}` : "No soak"), detail: "Vigor roll" };
     }
-    if (st.crit) return { total: s.total, hit: false, tone: "crit", verdict: CRIT, detail: "Most dice came up 1" };
-    const hit = s.total >= st.tn;
+    if (st.crit) return { total: s.total, hit: false, tone: "crit", verdict: CRIT,
+      detail: st.pp?.shortCrit ? "Failed while Shorting" : st.pool && !st.pool.wildCard ? "A 1, then a 1 on the d6 check" : "Most dice came up 1" };
+    const hit = succeeds(st, s.total);
     const raises = hit ? Math.floor((s.total - st.tn) / 4) : 0;
     return {
       total: s.total, hit, raises, tone: hit ? (raises ? "raise" : "hit") : "miss", detail: `vs TN ${st.tn}`,
@@ -114,6 +115,7 @@ export function buildContent(st) {
   const locked = st.crit && SWADE.critRerollLocked();
   const hint = (st.rerollHint ?? []).join(", ");
   const remind = hint && !st.rerolls && !locked ? `<div class="wc-remind"><i class="fa-solid fa-circle-info wc-fa" aria-hidden="true"></i> Reroll with a Benny: <b>${esc(hint)}</b></div>` : "";
+  if (st.mode === "power" && st.crit) buttons.push(`<button type="button" class="wc-secondary" data-wc-action="backlash" data-tooltip="Backlash: the caster takes a level of Fatigue, and all their active powers end" aria-label="Apply Backlash">${fa("bolt-lightning")} Backlash</button>`);
   if (!soak && st.mode === "attack") buttons.push(`<button type="button" class="wc-secondary wc-mini wc-gm" data-wc-action="retarget" data-tooltip="Retarget (GM only): point this attack at the tokens you have targeted now" aria-label="Retarget">${ICON.aim}</button>`);
   buttons.push(`<button type="button" class="wc-secondary wc-mini wc-gm" data-wc-action="reroll-free" data-tooltip="Free reroll (GM only, no benny spent)" aria-label="Free reroll">${ICON.arrow}</button>`);
   buttons.push(locked
@@ -167,20 +169,57 @@ function outcomeHTML(st, row, soak) {
     line: `<p class="wc-outcome ${pass ? "wc-ok" : "wc-bad"}">${who} ${pass ? "resisted Stun." : "failed to resist Stun."}</p>`,
     button: pass ? "" : `<button type="button" class="wc-secondary wc-gm" data-wc-stun="1">${fa("bolt")} Mark Stunned</button>`
   };
-  if (o.type === "fear") return {
-    line: `<p class="wc-outcome ${pass ? "wc-ok" : "wc-bad"}">${who} ${pass ? "passed the Fear check." : `failed the Fear check${o.mod ? ` (Fear ${sign(o.mod)})` : ""}.`}</p>`,
-    button: pass ? "" : `<button type="button" class="wc-secondary wc-gm" data-wc-fear="1">${fa("dice-d20")} Roll Fear Table</button>`
-  };
+  if (o.type === "maneuver") {
+    // SWADE: a Critical Failure on a maneuvering roll means the vehicle goes Out of Control.
+    if (!st.crit) return { line: "", button: "" };
+    return {
+      line: `<p class="wc-outcome wc-bad">Critical Failure: <strong>${esc(o.name ?? "the vehicle")}</strong> goes Out of Control.</p>`,
+      button: `<button type="button" class="wc-secondary" data-wc-action="ooc" data-tooltip="Mark the vehicle Out of Control and roll on the Out of Control table">${fa("car-burst")} Out of Control</button>`
+    };
+  }
+  if (o.type === "fear") {
+    // An Extra is typically Panicked; a Wild Card rolls on the Fear Table (+2 after a Critical Failure).
+    const extra = o.wild === false;
+    const table = `<button type="button" class="wc-secondary wc-gm" data-wc-fear="table">${fa("dice-d20")} Roll Fear Table${st.crit ? " (+2)" : ""}</button>`;
+    return {
+      line: `<p class="wc-outcome ${pass ? "wc-ok" : "wc-bad"}">${who} ${pass ? "passed the Fear check." : `failed the Fear check${o.mod ? ` (Fear ${sign(o.mod)})` : ""}${extra ? ". Extras are typically Panicked" : ""}.`}</p>`,
+      button: pass ? "" : extra ? `<button type="button" class="wc-secondary wc-gm" data-wc-fear="panic">${fa("person-running")} Panicked</button>${table}` : table
+    };
+  }
   if (o.type === "test") {
     const raise = pass && row.raises > 0;
     return {
-      line: `<p class="wc-outcome ${pass ? "wc-ok" : "wc-bad"}">Test against ${who}: ${pass ? (raise ? "success with a raise" : "success") : "fails"} (they resisted with ${esc(o.attrLabel ?? "their attribute")} ${o.defTotal}).${pass ? ` Choose the effect${raise ? `; the raise adds ${creativeOn() ? "a Creative Combat roll" : "Shaken"}` : ""}.` : ""}</p>`,
+      line: `<p class="wc-outcome ${pass ? "wc-ok" : "wc-bad"}">Test against ${who}: ${pass ? (raise ? "success with a raise" : "success") : "fails"} (they resisted with ${esc(o.attrLabel ?? "their attribute")} ${o.defTotal}${!pass && st.tn === o.defTotal && row.total === o.defTotal ? "; a tie goes to the defender" : ""}).${pass ? ` Choose the effect${raise ? `; the raise adds ${creativeFor(st) ? "a Creative Combat roll" : "Shaken"}` : ""}.` : ""}</p>`,
       button: pass ? `<button type="button" class="wc-secondary" data-wc-test="distracted">${fa("eye-slash")} Distracted</button><button type="button" class="wc-secondary" data-wc-test="vulnerable">${fa("shield-halved")} Vulnerable</button>` : ""
     };
   }
   return { line: "", button: "" };
 }
 const creativeOn = () => { try { return game.settings.get(ID, "creativeCombat"); } catch { return true; } };
+/** Is this actor in the combat being fought now (a started encounter on any scene)? */
+export function inCombat(actor) {
+  if (!actor) return false;
+  return game.combats.some(c => c.started && c.combatants.some(x => x.actor && (x.actor.uuid === actor.uuid || x.actor.id === actor.id || x.actor.baseActor?.id === actor.id)));
+}
+/** Creative Combat replaces a Test raise's Shaken only for a Wild Card in combat (SWADE Adventure Toolkit). */
+export function creativeFor(st) {
+  if (!creativeOn()) return false;
+  let actor = null;
+  try { const d = fromUuidSync(st.actorUuid); actor = d?.actor ?? d; } catch { /* gone */ }
+  return !!actor && SWADE.isWildCard(actor) && inCombat(actor);
+}
+
+/**
+ * Does a total succeed on this card? Usually it must meet the TN. In a Test the defender's total is the TN, and in an opposed roll
+ * the defender wins ties (SWADE: the defender must meet or exceed the attacker's total), so there the total must beat it.
+ * The raise count is unchanged: it is measured from the defender's total.
+ */
+export function succeeds(st, total) {
+  const o = st?.outcome;
+  // A power that didn't activate (below its casting TN) hits nothing, even against a Parry lower than that.
+  if (st?.mode === "power" && st.pp?.tn != null && total < st.pp.tn) return false;
+  return o?.type === "test" && Number(o.defTotal) === Number(st.tn) ? total > st.tn : total >= st.tn;
+}
 
 /**
  * res = result of rollPool(). item = weapon or power (used for the damage button).
@@ -227,12 +266,24 @@ async function reroll(message, { free = false } = {}) {
   // A reroll that itself comes up a critical failure can't be improved further: it must be accepted, even if
   // its raw total would otherwise lose to the original under "keep the better result".
   const keepOld = !res.crit && game.settings.get(ID, "rerollKeep") === "better" && !st.crit && sum(st.shots) >= sum(res.shots);
-  const wasSuccess = !st.crit && (st.mode !== "soak") && st.shots[0]?.total >= st.tn;
+  // A power activates on its TN (4, or what the caster chose), even when an attack power's hit is measured against Parry.
+  const castOk = s => !s.crit && (s.mode !== "soak") && (s.pp?.tn != null ? (s.shots[0]?.total ?? 0) >= s.pp.tn : succeeds(s, s.shots[0]?.total ?? 0));
+  const wasSuccess = castOk(st);
   st.rerolls += 1;
   st.notes = (st.notes ?? []).filter(n => !n.startsWith("Reroll"));
   if (free) st.notes.push("Free reroll");
   if (keepOld) st.notes.push(`Reroll ${st.rerolls} was no better (${sum(res.shots)}), original kept`);
   else {
+    // A power: an Extra's 1 gets its d6 check again, and a failed shorted roll is a Critical Failure again.
+    if (st.mode === "power") {
+      st.notes = st.notes.filter(n => !n.startsWith("The Extra's trait die"));
+      const x = await extraCritCheck(res);
+      if (x) st.notes.push(x);
+      if (st.pp?.short) {
+        st.pp.shortCrit = !res.crit && (res.shots[0]?.total ?? 0) < (st.pp.tn ?? st.tn);
+        if (st.pp.shortCrit) res.crit = true;
+      }
+    }
     st.shots = res.shots; st.crit = res.crit; st.mods = res.mods; st.detail = res.detail;
     st.notes.push(res.crit ? `Reroll ${st.rerolls}: critical failure, must be accepted` : `Reroll ${st.rerolls} kept`);
   }
@@ -241,7 +292,7 @@ async function reroll(message, { free = false } = {}) {
   // Power points: a success/failure flip on the reroll changes what this casting actually costs (full cost on
   // a success, 1 point on a failure). Adjust the pool for the difference from what was already spent.
   if (!keepOld && st.pp && st.mode === "power") {
-    const nowSuccess = !st.crit && st.shots[0]?.total >= st.tn;
+    const nowSuccess = castOk(st);
     if (nowSuccess !== wasSuccess) {
       const cost = Number(st.pp.cost) || 0;
       const newSpend = nowSuccess ? cost : Math.min(1, cost ? 1 : 0);
@@ -283,7 +334,7 @@ async function reroll(message, { free = false } = {}) {
 
 
 /** The damage this target takes: its own roll when the card rolled separately for each token, else the card's one roll. */
-const dmgFor = (f, uuid) => { const t = f.dmg?.targets?.find(x => x.uuid === uuid); const base = t?.rolled != null ? t.rolled + modSum(f.dmg.adj) : f.total; return Math.max(0, base - (Number(t?.cover) || 0) - (Number(t?.reduce) || 0)); };
+const dmgFor = (f, uuid) => { const t = f.dmg?.targets?.find(x => x.uuid === uuid); const base = t?.rolled != null ? t.rolled + modSum(f.dmg.adj) : f.total; return Math.max(0, base - (Number(t?.cover) || 0) - (Number(t?.reduce) || 0) - (t?.prone ? 4 : 0)); };
 
 /** GM: apply this damage to every target that has not been applied or soaked yet. One at a time, so nothing races. */
 async function applyAll(message) {
@@ -542,7 +593,9 @@ async function applyNow({ messageId, targetUuid, damage, ap, soaked = 0, heavy =
       }
     } catch (e) { console.warn("WildCard | Critical Hits table failed", e); }
   }
-  if (r.ooc && SWADE.isVehicle(actor)) { try { extra = await outOfControl(actor); } catch (e) { console.error("WildCard | Out of Control failed", e); } }
+  // Statuses the Out of Control table puts on the people aboard: kept with the undo record, so Undo takes them off too.
+  const crew = [];
+  if (r.ooc && SWADE.isVehicle(actor)) { try { extra = await outOfControl(actor, crew); } catch (e) { console.error("WildCard | Out of Control failed", e); } }
   // Gritty Damage (SWADE setting): a Wild Card that takes wounds rolls on the Injury Table.
   if (r.kind === "wounds" && r.wounds > 0 && !r.doubleShaken && !SWADE.isVehicle(actor) && SWADE.isWildCard(actor)
     && game.settings.get("swade", "grittyDamage")) {
@@ -557,7 +610,7 @@ async function applyNow({ messageId, targetUuid, damage, ap, soaked = 0, heavy =
     content: `<div class="wc-card wc-note"><strong>${esc(nameOf(actor))}</strong><span class="wc-sub">${esc(r.label)}${extra ? ` ${esc(extra)}` : ""}</span>
       <div class="wc-actions"><button type="button" class="wc-secondary wc-gm" data-wc-action="undo" data-tooltip="Undo this damage (GM only): wounds, conditions and any Injury it caused. Vehicle Critical Hits already drawn are not undone." aria-label="Undo damage">${fa("rotate-left")} Undo</button></div></div>`,
     speaker: { alias: "WildCard" },
-    flags: { [ID]: { undo: { actorUuid: actor.uuid, name: nameOf(actor), messageId, soakFrom, targetUuid, before, after: [...(actor.statuses ?? [])] } } }
+    flags: { [ID]: { undo: { actorUuid: actor.uuid, name: nameOf(actor), messageId, soakFrom, targetUuid, before, after: [...(actor.statuses ?? [])], crew } } }
   });
   // A soaked target is finished on the soak card. Mark it on the damage card too, so the template check sees it as done.
   if (soakFrom) {
@@ -595,6 +648,11 @@ async function restoreApplied(message) {
   const now = new Set(actor.statuses ?? []), was = new Set(u.before.statuses);
   for (const id of now) if (!was.has(id)) { try { await actor.toggleStatusEffect(id, { active: false }); } catch { /* not a status we can toggle */ } }
   for (const id of was) if (!now.has(id)) { try { await actor.toggleStatusEffect(id, { active: true }); } catch { /* skip */ } }
+  // A vehicle: the statuses its Out of Control result put on the people aboard.
+  for (const m of u.crew ?? []) {
+    try { const a = await actorFromUuid(m.uuid); if (a?.statuses?.has(m.status)) await a.toggleStatusEffect(m.status, { active: false }); }
+    catch (e) { console.warn("WildCard | couldn't clear a crew status", m, e); }
+  }
   // Injuries added by this application. Notes from earlier versions didn't record effects, so they leave effects alone.
   if (Array.isArray(u.before.effects)) {
     const had = new Set(u.before.effects);
@@ -620,10 +678,19 @@ async function undoApply(message) {
   });
 }
 
-/**
- * Out of Control: the vehicle's operator rolls the operating skill (with Handling and the vehicle's wound penalty).
- * Failure marks the vehicle Out of Control and draws the Out of Control table (set in the module settings).
- */
+/** GM client: a Maneuver Check came up a Critical Failure, so its vehicle goes Out of Control (marked, and the table drawn). */
+async function executeManeuverOoc({ messageId }) {
+  if (!game.user.isGM) return;
+  const msg = game.messages.get(messageId);
+  const f = msg?.flags?.[ID], st = f?.state, o = st?.outcome;
+  if (o?.type !== "maneuver" || !st.crit || f.oocDone || f.superseded) return;
+  const vehicle = await actorFromUuid(o.vehicleUuid);
+  if (!vehicle || !SWADE.isVehicle(vehicle)) return ui.notifications.warn("WildCard: that vehicle is gone.");
+  await msg.setFlag(ID, "oocDone", true);
+  const line = await goOutOfControl(vehicle);
+  await ChatMessage.create({ speaker: { alias: "WildCard" }, content: `<div class="wc-card wc-note"><strong>${esc(nameOf(vehicle))}</strong><span class="wc-sub">${esc(line)}</span></div>` });
+}
+
 /** Point an attack card at whatever the user has targeted now (melee uses the new target's Parry). */
 async function retarget(message) {
   const st = foundry.utils.deepClone(message.flags[ID].state);
@@ -655,6 +722,18 @@ export function mayAct(message, actor) {
   if (!actor?.isOwner) return false;
   const mine = game.user.character;
   return message.isAuthor || (!!mine && (mine.id === actor.id || mine.id === actor.baseActor?.id));
+}
+
+/** The GM's check on a socket request about a roll card: the same rule as mayAct, for the user who sent it. */
+function cardActAllowed(messageId, senderId) {
+  const user = game.users.get(senderId);
+  if (!user) return false;
+  if (user.isGM) return true;
+  const msg = game.messages.get(messageId);
+  const actor = msg?.flags?.[ID]?.state ? actorOf(msg.flags[ID].state.actorUuid) : null;
+  if (!actor?.testUserPermission(user, "OWNER")) return false;
+  const mine = user.character;
+  return msg.author?.id === user.id || (!!mine && (mine.id === actor.id || mine.id === actor.baseActor?.id));
 }
 
 /** A table draw's dice as WildCard detail lines: "2d6  6 + 5 = 11" (the same "+" as every other card; Aces carry their own mark). */
@@ -767,6 +846,18 @@ export function registerCardHooks() {
         btn.addEventListener("click", ev => { ev.preventDefault(); btn.disabled = true; Promise.resolve(toGM({ type: "deviate", messageId: message.id }, executeDeviate)).catch(e => { console.error("WildCard | deviation failed", e); btn.disabled = false; }); });
         continue;
       }
+      if (action === "ooc") {
+        if (!canAct || (f.superseded && !f.oocDone)) { btn.remove(); continue; }
+        if (f.oocDone) { btn.disabled = true; btn.lastChild.textContent = " Out of Control rolled"; continue; }
+        btn.addEventListener("click", ev => { ev.preventDefault(); btn.disabled = true; Promise.resolve(toGM({ type: "ooc", messageId: message.id }, executeManeuverOoc)).catch(e => { console.error("WildCard | Out of Control failed", e); btn.disabled = false; }); });
+        continue;
+      }
+      if (action === "backlash") {
+        if (!canAct || (f.superseded && !f.backlash)) { btn.remove(); continue; }
+        if (f.backlash) { btn.disabled = true; btn.lastChild.textContent = " Backlash applied"; continue; }
+        btn.addEventListener("click", ev => { ev.preventDefault(); btn.disabled = true; Promise.resolve(toGM({ type: "backlash", messageId: message.id }, executeBacklash)).catch(e => { console.error("WildCard | Backlash failed", e); btn.disabled = false; }); });
+        continue;
+      }
       if (action === "gm") {
         if (!game.user.isGM) { btn.remove(); continue; }
         if (btn.classList.contains("wc-gm-corner")) btn.innerHTML = gmIcon(message.id);
@@ -864,7 +955,9 @@ export function registerCardHooks() {
     else if (data.type === "deviate") executeDeviate(data);
     else if (data.type === "stun") executeStun(data);
     else if (data.type === "clearcheck") offerClearTemplate(data.messageId);
-    else if (data.type === "test") executeTest(data);
+    else if (data.type === "test") { if (cardActAllowed(data.messageId, sender)) executeTest(data); else console.warn("WildCard | refused a Test choice from a user who can't act on that card", data); }
+    else if (data.type === "ooc") { if (cardActAllowed(data.messageId, sender)) executeManeuverOoc(data); else console.warn("WildCard | refused an Out of Control request from a user who can't act on that card", data); }
+    else if (data.type === "backlash") { if (backlashAllowed(data, sender)) executeBacklash(data); else console.warn("WildCard | refused a Backlash request from a user who can't act on that card", data); }
     else if (data.type === "supersede") game.messages.get(data.messageId)?.setFlag(ID, "superseded", true);
     else if (data.type === "used") executeUsed(data);
     else if (data.type === "power") { if (powerRequestAllowed(data, sender)) executePowerApply(data); else console.warn("WildCard | refused a power request from a user who can't act on that card", data); }
@@ -933,10 +1026,13 @@ function sanitizeSocketPayload(data) {
     case "power":
       return { type: "power", messageId, op: data.op === "undo" ? "undo" : "apply" };
     case "test": {
-      const choice = str(data.choice);
-      if (!choice) return null;
-      return { type: "test", messageId, choice };
+      if (!["distracted", "vulnerable"].includes(data.choice)) return null;
+      return { type: "test", messageId, choice: data.choice };
     }
+    case "backlash":
+      return { type: "backlash", messageId };
+    case "ooc":
+      return { type: "ooc", messageId };
     default:
       return null;
   }

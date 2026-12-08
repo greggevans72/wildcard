@@ -117,8 +117,8 @@ Hooks.once("init", () => {
   });
 
   game.settings.register(ID, "minStr", {
-    name: "Apply Minimum Strength penalties",
-    hint: "-1 to the attack roll for each die step the character's Strength is below the weapon's Min Str.",
+    name: "Apply Minimum Strength",
+    hint: "Ranged weapons: -1 to the attack roll for each die step the character's Strength is below the weapon's Min Str. Melee and thrown weapons: the weapon's damage die is limited by the character's Strength die (Str d4 with a Str+d8 sword rolls d4+d4).",
     scope: "world", config: true, type: Boolean, default: true
   });
 

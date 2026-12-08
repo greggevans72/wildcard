@@ -139,11 +139,11 @@ export const SWADE = {
     try { return (a?.itemTypes?.edge ?? []).some(e => /^rock\s*(?:and|&|'?n'?)\s*roll/i.test(e.name)); } catch { return false; }
   },
 
-  /** Does the actor have this edge (by SWADE id)? */
   /** Does this actor hold a Joker this round (from the combat tracker)? */
   hasJoker(a) {
     try { return !!game.combat?.combatants?.some(c => c.actor?.id === a.id && c.hasJoker); } catch { return false; }
   },
+  /** Does the actor have this edge (by SWADE id)? */
   hasEdge(a, swid) { try { return !!a?.getSingleItemBySwid?.(swid, "edge"); } catch { return false; } },
   /**
    * Extra dice from edges: Rapid Fire (+1 RoF for firearms), Frenzy (+1 Fighting die), Improved Frenzy (+2).
@@ -221,22 +221,32 @@ export const SWADE = {
   },
 
   /** Minimum Strength: -1 per die step the actor's Strength is below the weapon's requirement. */
-  minStrPenalty(a, w) {
-    if (!setting(ID, "minStr", true)) return null;
+  /** A weapon thrown with Athletics (or a throwing skill). */
+  isThrown(w) { return /athletic|throw/i.test(this.weaponTrait(w)); },
+
+  /**
+   * Minimum Strength for a ranged weapon (SWADE): -1 to the attack for each die step the user's Strength is below it. Melee and
+   * thrown weapons get no attack penalty; their damage die is limited instead (strDamageCap). Strength counts one die type higher
+   * per encumbrance step (Brawny and the like).
+   */
+  minStrPenalty(a, w, kind = "ranged") {
+    if (!setting(ID, "minStr", true) || kind !== "ranged" || this.isThrown(w)) return null;
     const need = sidesOf(w?.system?.minStr);
     if (!need) return null;
-    const have = Number(a.system?.attributes?.strength?.die?.sides) || 4;
+    const str = a.system?.attributes?.strength ?? {};
+    const have = Math.min(12, (Number(str.die?.sides) || 4) + 2 * (Number(str.encumbranceSteps) || 0));
     const steps = (need - have) / 2;
     return steps > 0 ? { label: `Min Str ${w.system.minStr}`, value: -steps } : null;
   },
 
-  /** How many die steps below the weapon's Min Str the actor is (0 if none, or if the setting is off). */
-  minStrSteps(a, w) {
-    if (!setting(ID, "minStr", true)) return 0;
-    const need = sidesOf(w?.system?.minStr);
-    if (!need) return 0;
-    const have = Number(a.system?.attributes?.strength?.die?.sides) || 4;
-    return Math.max(0, (need - have) / 2);
+  /**
+   * Melee and thrown weapons (SWADE): the weapon's damage die is limited by the user's Strength die (Str d4 with a Str+d8 sword
+   * rolls d4+d4). Returns the Strength die's sides when that limits this weapon, else 0.
+   */
+  strDamageCap(a, w, kind) {
+    if (!setting(ID, "minStr", true) || w?.type !== "weapon" || !(kind === "melee" || this.isThrown(w))) return 0;
+    if (!/@str/i.test(String(w.system?.damage ?? ""))) return 0;
+    return Number(a.system?.attributes?.strength?.die?.sides) || 4;
   },
 
   /**
@@ -275,7 +285,8 @@ export const SWADE = {
   },
 
   /**
-   * What the TARGET's situation does to an attack: cover (best of region, shield, prone, Dodge), illumination from the map's
+   * What the TARGET's situation does to an attack: cover (best of region, shield, prone, Dodge; region cover and the Cover status
+   * in melee too), illumination from the map's
    * regions, Combat Acrobat and Vulnerable. Follows SWADE's own rules. Cover and illumination don't stack, so the best one wins.
    * Returns { cover: {label, value} | null, illum: {label, value} | null, extras: [{label, value}] }.
    */
@@ -296,13 +307,15 @@ export const SWADE = {
         if (b.disabled || b.type !== "attackModifiers") continue;
         const { cover: c, illumination: i } = b.system ?? {};
         if (i && illMods[i]) illum = worse(illum, { label: loc(illMods[i].label), value: Number(illMods[i].value) });
-        if (kind === "ranged" && c && coverMods[c]) cover = worse(cover, { label: loc(coverMods[c].label), value: Number(coverMods[c].value) });
+        // Cover counts against melee and ranged attacks alike (SWADE).
+        if (c && coverMods[c]) cover = worse(cover, { label: loc(coverMods[c].label), value: Number(coverMods[c].value) });
       }
+      // A shield is cover against ranged attacks only; in melee it adds Parry instead.
       const shields = (tActor?.itemTypes?.shield ?? []).filter(i => i.isReadied);
       const sc = -shields.reduce((m, s) => Math.max(Number(s.system?.cover) || 0, m), 0);
       if (sc && kind === "ranged") cover = worse(cover, { label: "Shield cover", value: sc });
       // A token marked with SWADE's Cover status counts as light cover (the GM can change it in the dialog).
-      if (kind === "ranged" && tgtTok.hasStatusEffect?.("cover")) cover = worse(cover, { label: "Cover status", value: -2 });
+      if (tgtTok.hasStatusEffect?.("cover")) cover = worse(cover, { label: "Cover status", value: -2 });
       if (kind === "ranged") {
         // Dodge is a penalty to the shooter, not cover. It doesn't stack with cover, so it only shows when it is the better of the two.
         const dodge = tActor?.getSingleItemBySwid?.("dodge", "edge");

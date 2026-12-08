@@ -407,7 +407,7 @@ export async function executePowerApply({ messageId, op = "apply" }) {
   // The casting client's own token for the caster; older cards fall back to the caster's token on the first recipient's scene.
   const casterToken = (pfx.casterUuid ? resolve(pfx.casterUuid).token : null) ?? casterTokenFor(caster, pfx.recipients?.[0]?.uuid);
   const total = Number(st.shots?.[0]?.total) || 0;
-  const success = !!spec && !st.crit && total >= st.tn;
+  const success = !!spec && !st.crit && total >= (st.pp?.tn ?? st.tn);
   const lines = [], applied = [];
   if (!success) lines.push(`No effect: ${item?.name ?? "the power"} failed.`);
   else for (const rcp of pfx.recipients ?? []) {
@@ -417,7 +417,8 @@ export async function executePowerApply({ messageId, op = "apply" }) {
     const kind = resistKind(spec, casterToken, token);
     const res = (pfx.resist ?? []).find(x => x.uuid === rcp.uuid);
     if (kind === "opposed" && res) {
-      if (total < res.total) { lines.push(`${rcp.name} resisted (Spirit ${res.total}).`); continue; }
+      // The defender wins ties: their Spirit must meet or exceed the caster's total.
+      if (total <= res.total) { lines.push(`${rcp.name} resisted (Spirit ${res.total}).`); continue; }
       raise = total >= res.total + 4;
     }
     if (kind === "slumber" && res) {
@@ -438,6 +439,54 @@ export async function executePowerApply({ messageId, op = "apply" }) {
     await afterApply(made, actor, spec, choice, raise);
   }
   await msg.update({ [`flags.${ID}.powerApplied`]: applied, [`flags.${ID}.powerLines`]: lines });
+}
+
+/** Every actor in the world, with the unlinked tokens' own actors on every scene. */
+function everyActor() {
+  const out = [...game.actors];
+  for (const s of game.scenes) for (const t of s.tokens) if (!t.actorLink && t.actor) out.push(t.actor);
+  return out;
+}
+
+/** May this user use the Backlash button on this card? The GM, or whoever may act on the caster's card. */
+export function backlashAllowed(data, senderId) {
+  return powerRequestAllowed({ ...data, op: "apply" }, senderId);
+}
+
+/**
+ * Backlash (SWADE): a Critical Failure when activating a power costs the caster a level of Fatigue, and all their active powers end
+ * at once. GM client. Ends every power effect WildCard put on for this caster, on anyone, and effects on anyone that came from the
+ * caster's own power items (SWADE's dragged effects). A power kept up some other way is ended by hand.
+ */
+export async function executeBacklash({ messageId }) {
+  if (!game.user.isGM) return;
+  const msg = game.messages.get(messageId);
+  const f = msg?.flags?.[ID], st = f?.state;
+  if (!st || st.mode !== "power" || !st.crit || f.backlash || f.superseded) return;
+  const caster = resolve(st.actorUuid).actor;
+  if (!caster) return ui.notifications.warn("WildCard: the caster is gone.");
+  await msg.setFlag(ID, "backlash", true);
+  const lines = [];
+  const fat = caster.system?.fatigue ?? {};
+  const v = Number(fat.value) || 0, max = Number(fat.max) || 2;
+  if (v < max) { await caster.update({ "system.fatigue.value": v + 1 }); lines.push(`${caster.name} takes a level of Fatigue (${v + 1} of ${max}).`); }
+  else { await SWADE.setStatus(caster, "incapacitated", true); lines.push(`${caster.name} was already at ${max} Fatigue, so is Incapacitated.`); }
+  const prefix = `${caster.uuid}.Item.`;
+  const fromPower = e => {
+    const o = String(e.origin ?? "");
+    if (!o.startsWith(prefix)) return false;
+    return caster.items.get(o.slice(prefix.length).split(".")[0])?.type === "power";
+  };
+  const ended = [];
+  for (const a of everyActor()) {
+    const gone = a.effects.filter(e => e.flags?.[ID]?.power?.casterUuid === caster.uuid || fromPower(e));
+    if (!gone.length) continue;
+    try { await a.deleteEmbeddedDocuments("ActiveEffect", gone.map(e => e.id)); ended.push(...gone.map(e => `${e.name} on ${a.name}`)); }
+    catch (e) { console.warn("WildCard | Backlash couldn't end a power", a.name, e); }
+  }
+  lines.push(ended.length ? `Powers ended: ${ended.join(", ")}.` : "No active powers to end.");
+  await ChatMessage.create({ speaker: { alias: "WildCard" },
+    content: `<div class="wc-card wc-note"><strong>Backlash: ${esc(caster.name)}</strong>${lines.map(l => `<span class="wc-sub">${esc(l)}</span>`).join("")}</div>` });
 }
 
 /**

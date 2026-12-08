@@ -1,6 +1,6 @@
 import { SWADE } from "./swade.js";
 import { rollPool } from "./roll.js";
-import { postRoll, postFixedDamage, toGM, vehicleOccupants, mayAct } from "./cards.js";
+import { postRoll, postFixedDamage, toGM, vehicleOccupants, mayAct, succeeds, creativeFor } from "./cards.js";
 import { ID, esc, nameOf, actorFromUuid, BENNY_REROLL, KEEP_RESULT } from "./util.js";
 
 /**
@@ -175,10 +175,11 @@ export async function applyInjury(actor, results, how = "permanent") {
     else if (/^arm/.test(label)) { const side = Math.random() < 0.5 ? "Left" : "Right"; add(`${side} arm`, [], `Can't use the ${side.toLowerCase()} arm.`); }
     else if (/^leg/.test(label)) {
       const already = actor.itemTypes?.hindrance?.some(h => /^slow/i.test(h.name)) || actor.effects.some(e => /^Injury: Leg/.test(e.name));
-      add(already ? "Leg (Slow, Major)" : "Leg (Slow)", [
-        { key: "system.pace.ground", mode: CONST.ACTIVE_EFFECT_MODES.ADD, value: "-1" },
-        { key: "system.pace.running.die", mode: CONST.ACTIVE_EFFECT_MODES.ADD, value: "-2" }
-      ], already ? "Slow becomes Major: Pace -1 and running die one type lower again. Check the Slow Hindrance for the full effect." : "Slow (Minor): Pace -1, running die one type lower.");
+      // Slow (Major) is Pace -2 with the same one-step running die as Minor, so going from Minor to Major is one more Pace only.
+      add(already ? "Leg (Slow, Major)" : "Leg (Slow)", already
+        ? [{ key: "system.pace.ground", mode: CONST.ACTIVE_EFFECT_MODES.ADD, value: "-1" }]
+        : [{ key: "system.pace.ground", mode: CONST.ACTIVE_EFFECT_MODES.ADD, value: "-1" }, { key: "system.pace.running.die", mode: CONST.ACTIVE_EFFECT_MODES.ADD, value: "-2" }],
+      already ? "Slow becomes Major: Pace -1 more (-2 in all; the running die stays one type lower), and -2 to Athletics and to resist Athletics (apply that by hand)." : "Slow (Minor): Pace -1, running die one type lower.");
     }
     else if (/broken guts/.test(label)) add("Broken Guts", [dieDown(actor, "agility")], dieDown(actor, "agility") ? "Agility one die type lower." : "Agility would drop a die type, but it is already d4.");
     else if (/battered guts/.test(label)) add("Battered Guts", [dieDown(actor, "vigor")], dieDown(actor, "vigor") ? "Vigor one die type lower." : "Vigor would drop a die type, but it is already d4.");
@@ -207,26 +208,26 @@ async function creativeTable() {
 
 /**
  * GM client: the acting character won a Test and chose Distracted or Vulnerable for the target. A raise adds Shaken, or with
- * Creative Combat on, a roll on the Creative Combat table instead.
+ * Creative Combat on, a roll on the Creative Combat table instead (only for a Wild Card in combat, as the rule says).
  */
 export async function executeTest({ messageId, choice }) {
+  if (choice !== "distracted" && choice !== "vulnerable") return;
   const msg = game.messages.get(messageId);
   const st = msg?.flags?.[ID]?.state, o = st?.outcome;
-  if (!st || o?.type !== "test" || msg.flags[ID].testApplied) return;
+  if (!st || o?.type !== "test" || msg.flags[ID].testApplied || msg.flags[ID].superseded) return;
+  const shot = st.shots?.[0];
+  // Only a Test the acting character won has an effect.
+  if (st.crit || !shot || !succeeds(st, shot.total)) return;
   const target = await actorFromUuid(o.actorUuid);
   const hero = await actorFromUuid(st.actorUuid);
   if (!target) return ui.notifications.warn("WildCard: the Test target is gone.");
-  const shot = st.shots?.[0];
-  const raise = !st.crit && shot && shot.total >= st.tn + 4;
+  const raise = shot.total >= st.tn + 4;
   await msg.setFlag(ID, "testApplied", choice);
   const lines = [];
-  if (choice === "distracted" || choice === "vulnerable") {
-    await mark(target, choice);
-    lines.push(`${o.name} is ${choice === "distracted" ? "Distracted" : "Vulnerable"} until the end of their next turn.`);
-  }
+  await mark(target, choice);
+  lines.push(`${o.name} is ${choice === "distracted" ? "Distracted" : "Vulnerable"} until the end of their next turn.`);
   if (raise) {
-    let creative = true; try { creative = game.settings.get(ID, "creativeCombat"); } catch { /* default on */ }
-    const table = creative ? await creativeTable() : null;
+    const table = creativeFor(st) ? await creativeTable() : null;
     if (table) {
       const drawn = await table.draw({ displayChat: true });
       lines.push(...await applyCreative(hero, target, o.name, drawn?.results ?? []));

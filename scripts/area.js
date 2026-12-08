@@ -195,18 +195,20 @@ export async function areaDamage(message, shotIdx = 0) {
   const found = tokensIn(tpl);
   if (!found.length) return ui.notifications.warn(found.skipped ? `WildCard: the template only touches ${found.skipped} dead or incapacitated token${found.skipped > 1 ? "s" : ""}, which are ignored.` : "WildCard: that template isn't touching any tokens.");
   const COVER = [[0, "No cover"], [2, "+2: drywall, thick leather, wooden shield"], [4, "+4: sheet metal, steel car door"], [6, "+6: oak door, cinder block"], [8, "+8: brick wall"], [10, "+10: stone wall, tree, bulletproof glass"]];
+  // A prone token takes 4 less damage from an area effect (SWADE); ticked for tokens marked Prone.
   const rows = found.map((t, i) => `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:4px 0"><label class="wc-check" style="flex:1 1 140px"><input type="checkbox" name="t${i}" checked> ${esc(t.name)}</label>
-      <select name="c${i}" style="flex:1 1 190px" aria-label="Cover for ${esc(t.name)}">${COVER.map(([v, l]) => `<option value="${v}">${l}</option>`).join("")}</select></div>`).join("");
+      <select name="c${i}" style="flex:1 1 190px" aria-label="Cover for ${esc(t.name)}">${COVER.map(([v, l]) => `<option value="${v}">${l}</option>`).join("")}</select>
+      <label class="wc-check" style="flex:0 0 auto" data-tooltip="Prone: 4 less damage from an area effect"><input type="checkbox" name="p${i}"${t.actor?.statuses?.has("prone") ? " checked" : ""}> Prone -4</label></div>`).join("");
   const picked = await foundry.applications.api.DialogV2.wait({
     window: { title: "Area damage" }, classes: ["wildcard"], rejectClose: false,
-    content: `<div class="wc-dialog"><p class="wc-hint wc-wide">Tokens the template touches. Untick any that should not take the damage. If a solid obstacle stands between a token and the blast, pick its cover: the damage is reduced by that amount.</p>${rows}
+    content: `<div class="wc-dialog"><p class="wc-hint wc-wide">Tokens the template touches. Untick any that should not take the damage. If a solid obstacle stands between a token and the blast, pick its cover: the damage is reduced by that amount. A prone token takes 4 less.</p>${rows}
       <div class="wc-wide" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--wc-t-line, rgba(128,128,128,.5))">
         <label class="wc-check" style="font-size:.9em;font-weight:500"><input type="checkbox" name="separate"${game.settings.get(ID, "areaSeparate") ? " checked" : ""}> Roll damage separately for each token</label>
         <span class="wc-sub" style="display:block;margin-top:2px">Each token gets its own damage roll, all on one card with its own Apply button.</span></div></div>`,
-    buttons: [{ action: "ok", label: "Use these targets", default: true, callback: (ev, b) => ({ tokens: found.map((t, i) => ({ t, cover: Number(b.form.elements[`c${i}`]?.value) || 0 })).filter((x, i) => b.form.elements[`t${i}`]?.checked), separate: !!b.form.elements.separate?.checked }) }]
+    buttons: [{ action: "ok", label: "Use these targets", default: true, callback: (ev, b) => ({ tokens: found.map((t, i) => ({ t, cover: Number(b.form.elements[`c${i}`]?.value) || 0, prone: !!b.form.elements[`p${i}`]?.checked })).filter((x, i) => b.form.elements[`t${i}`]?.checked), separate: !!b.form.elements.separate?.checked }) }]
   });
   if (!picked?.tokens?.length) return;
-  const list = picked.tokens.map(({ t, cover }) => ({ uuid: t.document.uuid, name: t.name, ...(cover ? { cover } : {}) }));
+  const list = picked.tokens.map(({ t, cover, prone }) => ({ uuid: t.document.uuid, name: t.name, ...(cover ? { cover } : {}), ...(prone ? { prone: true } : {}) }));
   const separate = !!picked.separate && list.length > 1;
 
   // From the attack card: roll the damage now, for exactly these tokens.

@@ -9,7 +9,8 @@ export const CHOICES = {
 };
 /** Called shots: [label, attack modifier, damage bonus]. */
 const CALLED = [["None", 0, 0], ["Head or vitals", -4, 4], ["Limb (arm or leg)", -2, 0], ["Hands", -4, 0], ["Small target", -4, 0], ["Tiny target", -6, 0]];
-const FIELDS = { ranged: ["range", "cover", "multi", "light"], melee: ["multi", "light"], trait: ["multi"] };
+// Cover (SWADE): melee and ranged attacks both suffer it.
+const FIELDS = { ranged: ["range", "cover", "multi", "light"], melee: ["cover", "multi", "light"], trait: ["multi"] };
 
 /** Small "pick one" dialog. Resolves to the chosen index, or null if closed. */
 export async function pickIndex(title, labels, label = "Choose") {
@@ -291,4 +292,16 @@ export async function rollPool(wildCard, die, mods, shots = 1, actor = null) {
     // The original (unrolled) modifiers are kept so a reroll rolls any dice modifiers again.
     pool: { wildCard: !!wildCard, die: { sides: die.sides, wild: die.wild, mod: 0 }, mods: all.map(m => ({ label: m.label, value: m.value })), shots }
   };
+}
+
+/**
+ * Extras and Critical Failures (SWADE): when it matters, as when casting a power, an Extra whose trait die shows a 1 rolls a d6,
+ * and a 1 on that is a Critical Failure. Marks `res.crit` and returns a note for the card, or null when there was nothing to check.
+ */
+export async function extraCritCheck(res) {
+  if (res.pool?.wildCard || res.crit || res.detail?.dice?.[0]?.first !== 1) return null;
+  const d6 = await new Roll("1d6").evaluate();
+  res.extra = [...(res.extra ?? []), d6];
+  if (d6.total === 1) res.crit = true;
+  return `The Extra's trait die came up 1: d6 check ${d6.total}${d6.total === 1 ? ", a Critical Failure" : ", just a failure"}`;
 }

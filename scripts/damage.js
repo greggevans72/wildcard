@@ -12,14 +12,14 @@ export function buildDamageContent(d) {
   for (const t of d.targets) {
     const tActor = actorOf(t.uuid);
     if (!tActor) continue;
-    const cover = Number(t.cover) || 0, reduce = Number(t.reduce) || 0;
-    const tFinal = Math.max(0, (each && t.rolled != null ? t.rolled : d.rolled) + adjSum - cover - reduce);
+    const cover = Number(t.cover) || 0, reduce = Number(t.reduce) || 0, prone = t.prone ? 4 : 0;
+    const tFinal = Math.max(0, (each && t.rolled != null ? t.rolled : d.rolled) + adjSum - cover - reduce - prone);
     const r = SWADE.resolveDamage(tActor, tFinal, d.ap, 0, d.heavy);
     const soakable = r.wounds > 0 && !SWADE.isVehicle(tActor) && SWADE.isWildCard(tActor);
     // Nothing to apply or soak when the damage does not get past Toughness (a vehicle's Out of Control roll still needs Apply).
     const noEffect = r.kind === "none" && !r.ooc && !r.clearShaken;
     rows.push(`<div class="wc-target">
-      <div><strong>${esc(t.name)}</strong><span class="wc-sub">${each || cover || reduce ? `<b>${tFinal}</b> damage${cover ? ` (cover -${cover})` : ""}${reduce ? ` (${esc(t.reduceLabel ?? `-${reduce}`)})` : ""}. ` : ""}${esc(r.label)}</span></div>
+      <div><strong>${esc(t.name)}</strong><span class="wc-sub">${each || cover || reduce || prone ? `<b>${tFinal}</b> damage${cover ? ` (cover -${cover})` : ""}${prone ? " (prone -4)" : ""}${reduce ? ` (${esc(t.reduceLabel ?? `-${reduce}`)})` : ""}. ` : ""}${esc(r.label)}</span></div>
       <span class="wc-btnrow">${noEffect ? `<span class="wc-noeffect">No effect</span>` : `
         ${soakable ? `<button type="button" class="wc-secondary wc-soak" data-wc-action="soak" data-wc-target="${esc(t.uuid)}" data-tooltip="Soak: spend a Benny and roll Vigor">${ICON.drop} Soak ${BENNY_SM_I}</button>` : ""}
         <button type="button" data-wc-action="apply" data-wc-target="${esc(t.uuid)}">Apply</button>`}
@@ -75,13 +75,12 @@ export async function damageSetup(st, shotIdx, { benny = false } = {}) {
     if (!(await SWADE.spendBenny(actor))) return null;
     if (SWADE.hasEdge(actor, "no-mercy")) mods.push({ label: "No Mercy", value: 2 });
   }
-  // Minimum Strength: a melee weapon's own dice drop one die type per step the user is too weak.
-  if (actor && st.kind === "melee" && item.type === "weapon") {
-    const steps = SWADE.minStrSteps(actor, item);
-    if (steps > 0) {
-      formula = formula.replace(/(\d*)d(\d+)/gi, (m, n, sides) => `${n}d${Math.max(4, Number(sides) - 2 * steps)}`);
-      mods.push({ label: `Min Str: die -${steps} step${steps > 1 ? "s" : ""}`, value: 0 });
-    }
+  // A melee or thrown weapon's own damage die is limited by the user's Strength die (Str d4 with Str+d8 rolls d4+d4).
+  const cap = actor ? SWADE.strDamageCap(actor, item, st.kind) : 0;
+  if (cap) {
+    let capped = false;
+    formula = formula.replace(/(\d*)d(\d+)/gi, (m, n, sides) => { if (Number(sides) <= cap) return m; capped = true; return `${n}d${cap}`; });
+    if (capped) mods.push({ label: `Strength d${cap} limits the weapon's die`, value: 0 });
   }
 
   formula = Roll.replaceFormulaData(formula, actor ? SWADE.damageData(actor) : {}, { missing: "0" }); // @str etc.
@@ -107,15 +106,31 @@ export async function damageSetup(st, shotIdx, { benny = false } = {}) {
     let roll;
     try { roll = await new Roll(formula).evaluate(); }
     catch (e) { ui.notifications.error(`WildCard: can't read damage "${item.system?.damage}" on ${item.name}.`); return null; }
-    // Dead Shot (ranged) and Mighty Blow (melee): double damage when the attacker holds a Joker.
+    // Dead Shot (ranged) and Mighty Blow (melee): double the damage of the first successful attack of the round when the attacker
+    // holds a Joker.
     let total = roll.total, doubled = null;
     if (actor && SWADE.hasJoker(actor)) {
       const edge = st.kind === "ranged" ? ["dead-shot", "Dead Shot"] : st.kind === "melee" ? ["mighty-blow", "Mighty Blow"] : null;
-      if (edge && SWADE.hasEdge(actor, edge[0])) { total = roll.total * 2; doubled = `${edge[1]} (Joker): damage doubled`; }
+      if (edge && SWADE.hasEdge(actor, edge[0]) && await firstHitThisRound(actor, st.attackKey)) { total = roll.total * 2; doubled = `${edge[1]} (Joker): damage doubled`; }
     }
     return { roll, total, doubled };
   };
   return { item, actor, mods, raises, ap: Number(item.system?.ap) || 0, heavy: !!item.system?.isHeavyWeapon, rollOne };
+}
+
+/**
+ * Dead Shot and Mighty Blow double only the first successful attack of a round. The first attack (card and shot, or Sweep) whose
+ * damage is rolled in a round is remembered on the attacker; a reroll or re-aim of that same damage still doubles, a later attack
+ * doesn't. Outside a started combat there is no round to count, so it always doubles.
+ */
+async function firstHitThisRound(actor, key) {
+  const c = game.combat;
+  if (!c?.started || !key) return true;
+  const round = `${c.id}:${c.round}`;
+  const f = actor.getFlag(ID, "jokerHit");
+  if (f?.round === round) return f.key === key;
+  if (actor.isOwner) await actor.setFlag(ID, "jokerHit", { round, key });
+  return true;
 }
 
 export const diceOf = roll => roll.dice.map(t => { const rs = t.results.map(r => r.result); return { sides: t.faces, number: t.number, rolls: rs, aced: t.results.map(r => !!r.exploded), total: rs.reduce((x, y) => x + y, 0) }; });
@@ -130,7 +145,10 @@ export async function rollDamage(message, shotIdx, { benny = false, area = null 
   const mf = message.flags[ID];
   const st = mf.kind === "damage" ? mf.dmg.src : mf.state;
   if (mf.kind === "damage") shotIdx = st.shotIdx;
-  const setup = await damageSetup(st, shotIdx, { benny });
+  // Which attack this damage belongs to (Dead Shot and Mighty Blow count the round's first): the attack card and shot, a Sweep's
+  // shared roll, or, kept on the damage card, the attack it came from.
+  const attackKey = st.attackKey ?? (st.sweepGroup ? `${st.sweepGroup}:${shotIdx}` : message.id ? `${message.id}:${shotIdx}` : foundry.utils.randomID());
+  const setup = await damageSetup({ ...st, attackKey }, shotIdx, { benny });
   if (!setup) return;
   const { item, actor, ap } = setup;
 
@@ -140,7 +158,7 @@ export async function rollDamage(message, shotIdx, { benny = false, area = null 
   const casterTok = casterTokenFor(actor, targets[0]?.uuid);
   targets = targets.map(t => {
     const red = powerDamageReduction(item, casterTok, t.uuid);
-    return { uuid: t.uuid, name: t.name, ...(t.cover ? { cover: t.cover } : {}), ...(red ? { reduce: red.value, reduceLabel: red.label } : {}) };
+    return { uuid: t.uuid, name: t.name, ...(t.cover ? { cover: t.cover } : {}), ...(t.prone ? { prone: true } : {}), ...(red ? { reduce: red.value, reduceLabel: red.label } : {}) };
   });
   const each = !!area?.each && targets.length > 1;
 
@@ -156,7 +174,7 @@ export async function rollDamage(message, shotIdx, { benny = false, area = null 
   if (doubled) mods.push({ label: doubled, value: 0 });
 
   const d = {
-    src: { dmgMods: st.dmgMods ?? [], itemUuid: st.itemUuid, actorUuid: st.actorUuid, kind: st.kind, tn: st.tn, shots: st.shots, object: !!st.object, targets: area?.targets ? targets : st.targets, shotIdx },
+    src: { dmgMods: st.dmgMods ?? [], itemUuid: st.itemUuid, actorUuid: st.actorUuid, kind: st.kind, tn: st.tn, shots: st.shots, object: !!st.object, targets: area?.targets ? targets : st.targets, shotIdx, attackKey },
     rerolled: benny, name: item.name, ap, raises: setup.raises, heavy: setup.heavy, formula: main.roll.formula, rolled: main.total, mods, adj: [], each,
     targets: targets.map((t, i) => each ? { ...t, rolled: results[i].total, dice: diceOf(results[i].roll) } : t),
     dice: diceOf(main.roll)
