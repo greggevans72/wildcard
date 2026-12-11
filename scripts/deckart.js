@@ -197,11 +197,17 @@ export function registerDeckArt() {
   game.settings.register(ID, "deckArtFolder", { scope: "world", config: false, type: String, default: "" });
   game.settings.register(ID, "deckArtOn", {
     name: "Action Deck art",
-    hint: "On: the Action Deck shows custom card art (WildCard's own, unless you chose a folder under Action Deck art below). Off: the original cards come back. Nothing is lost either way.",
-    scope: "world", config: true, type: Boolean, default: false, onChange: onSwitch
+    hint: "On (the default): the Action Deck shows WildCard's own card art, or the folder you chose under Choose pictures. Off: the original cards come back. Nothing is lost either way.",
+    scope: "world", config: true, type: Boolean, default: true, onChange: onSwitch
   });
-  // If the deck was changed by hand or by an older session, make the switch say what is true.
-  const sync = () => { if (game.user.isActiveGM && actionDeck()) syncSwitch(isUsingArt()); };
+  // The switch decides: when a world loads with it on (the default) and the deck still has its own pictures, the active GM's
+  // client puts the art on; with it off and the art still on the deck, it takes it off.
+  const sync = async () => {
+    if (!game.user.isActiveGM || !actionDeck()) return;
+    const want = game.settings.get(ID, "deckArtOn");
+    if (want === isUsingArt()) return;
+    await onSwitch(want);
+  };
   if (game.ready) sync(); else Hooks.once("ready", sync);
   game.settings.registerMenu(ID, "deckArtMenu", {
     name: "Action Deck art folder",

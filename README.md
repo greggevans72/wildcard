@@ -1,4 +1,4 @@
-# WildCard 1.4.0
+# WildCard 1.4.1
 
 A Foundry VTT module for **Savage Worlds (SWADE)** that puts attacks, skill rolls, damage, soaking and area blasts on tidy chat cards, so most of a fight is a few clicks. Built for Foundry v13/v14 and SWADE 6.0.4.
 
@@ -61,7 +61,7 @@ On by default (**Turn banner** in the settings). Each time a combat turn starts,
 - **Hidden combatants:** players see a veiled portrait, a face-down card and a line such as "Something stirs in the dark" in place of the name. The GM and the combatant's owner see it as it is.
 
 ## Action Deck art
-WildCard comes with a set of its own card pictures for the SWADE Action Deck: parchment number cards, illustrated Aces and court cards, two Jokers and a card back. They are not used until the GM turns on **Action Deck art** in Game Settings, WildCard; the deck, the discard pile, chat cards and the turn banner then show them. Turn it off again and the original cards come back.
+WildCard comes with a set of its own card pictures for the SWADE Action Deck: parchment number cards, illustrated Aces and court cards, two Jokers and a card back. **Action Deck art** is on by default (Game Settings, WildCard): the first time a GM loads the world, the deck, the discard pile, chat cards and the turn banner start showing them. Turn it off and the original cards come back.
 - **Your own pictures:** choose **Choose pictures** and pick any folder of card images in your Foundry data instead. Files are matched to cards by name (for example `CLUBS_10`, `hearts-ace`, `Red_Joker`), and a file with `back` in its name becomes the card back.
 - **Nothing is lost:** every card remembers its original picture, and turning the switch off (or **Restore original art** in the folder window) puts them all back. Old chat messages keep the picture they were made with.
 
