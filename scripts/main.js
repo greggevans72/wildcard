@@ -16,6 +16,7 @@ import { registerSheetClicks, setClickDebug } from "./sheet.js";
 import { registerTrade } from "./trade.js";
 import { registerLootSettings } from "./lootsettings.js";
 import { registerPartyLoot } from "./party-loot.js";
+import { registerDeckArt } from "./deckart.js";
 import { registerMapLoot } from "./map-loot.js";
 import { registerMerchants } from "./merchant.js";
 import { registerPowerStatuses } from "./power-status.js";
@@ -26,6 +27,7 @@ Hooks.once("init", () => {
   if (game.system.id === "swade") { registerCardHooks(); registerFirstStrike(); registerFear(); registerTables(); registerTrade(); registerPartyLoot(); registerMapLoot(); registerMerchants(); }
   registerQuickModSettings();
   registerLootSettings();
+  if (game.system.id === "swade") registerDeckArt();
   registerWildLook();
   registerThemeSettings();
   game.settings.register(ID, "sheetClicks", {
@@ -182,6 +184,14 @@ Hooks.once("init", () => {
     name: "Turn banner",
     hint: "Show a banner on every screen when a combat turn starts: who acts, their action card and who's next, in the table theme's style.",
     scope: "world", config: true, type: Boolean, default: true
+  });
+
+  game.settings.register(ID, "bannerMotion", {
+    name: "Turn banner animation",
+    hint: "Always animate: the banner slides and flips whatever your browser or system says. Follow my system: if it asks for reduced motion, the banner just fades. Only affects your own screen.",
+    scope: "client", config: true, type: String, default: "always",
+    choices: { always: "Always animate", system: "Follow my system" },
+    onChange: v => document.body.classList.toggle("wc-motion-always", v === "always")
   });
 
   game.keybindings.register(ID, "fear", {

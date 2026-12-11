@@ -172,6 +172,8 @@ function fitBanner(el) {
   el.style.left = `${Math.round(left + (room - WIDTH * scale) / 2)}px`;
   el.style.marginLeft = "0";
   if (scale < 1) el.style.scale = String(scale);
+  // How far the banner must travel to start fully off the left edge of the screen.
+  el.style.setProperty("--wc-turn-shift", `${Math.round(left / scale + WIDTH)}px`);
 }
 let showing = 0, timer = null;
 
@@ -203,6 +205,7 @@ const lastShown = new Map();
 
 /** Every client shows the banner when the active combat moves to another turn or round. */
 export function registerTurnBanner() {
+  document.body.classList.toggle("wc-motion-always", game.settings.get(ID, "bannerMotion") === "always");
   Hooks.on("updateCombat", (combat, changes, options) => {
     // SWADE sends its own bookkeeping (clearing cards, finishing a deal) with turnEvents off: those aren't turns.
     if (options?.turnEvents === false) return;
