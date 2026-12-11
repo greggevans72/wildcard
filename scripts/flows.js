@@ -1,7 +1,7 @@
 import { SWADE } from "./swade.js";
 import { esc, nameOf } from "./util.js";
 import { askMods, rollPool, extraCritCheck } from "./roll.js";
-import { postRoll, rollDamageDirect, aimTemplate } from "./cards.js";
+import { postRoll, rollDamageDirect, aimTemplate, withGang } from "./cards.js";
 import { quickOptions } from "./quickmods.js";
 import { powerSpec, powerEffectsOn, makePowerFx, askPowerChoice, rollResistance, castingPenalties, empathyMods } from "./power-status.js";
 
@@ -226,8 +226,12 @@ export async function rollAttack(actor, weapon, { subtitle } = {}) {
     // One roll, one card per adjacent foe: each card compares the same dice with that foe's Parry.
     let last;
     const sweepGroup = foundry.utils.randomID();
+    const n = sweepTargets.length;
+    const who = improvedSweep ? (n === 1 ? "foe" : "foes") : (n === 1 ? "target" : "targets, allies included");
+    const me = SWADE.attackerToken(actor, weapon);
     for (const t of sweepTargets) {
-      last = await postRoll({ actor, mode: "attack", subtitle: `${subtitle ?? weapon.name} (Sweep)`, item: weapon, res, tn: SWADE.parry(t.actor), targets: [{ uuid: t.uuid, name: t.name }], notes: [...notes, `Sweep: the same roll against ${sweepTargets.length} adjacent ${improvedSweep ? "foes" : "targets, allies included"}`], kind, dmgMods: r.dmg ?? [], skillLabel, object, sweepGroup });
+      // Gang Up is worked out for each target (none against an ally).
+      last = await postRoll({ actor, mode: "attack", subtitle: `${subtitle ?? weapon.name} (Sweep)`, item: weapon, res: withGang(res, SWADE.gangUp(actor, me, t)), tn: SWADE.parry(t.actor), targets: [{ uuid: t.uuid, name: t.name }], notes: [...notes, `Sweep: the same roll against ${n} adjacent ${who}`], kind, dmgMods: r.dmg ?? [], skillLabel, object, sweepGroup });
     }
     return last;
   }

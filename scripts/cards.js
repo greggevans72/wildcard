@@ -31,7 +31,7 @@ function detailHTML(st) {
   const mods = st.mods ?? [];
   const msum = modSum(mods);
   const sums = st.shots.map((s, i) => `<div class="wc-dline wc-on"><span class="wc-dname">${st.shots.length > 1 ? `Shot ${i + 1}` : "Total"}</span><span>${s.base ?? "?"} ${msum >= 0 ? "+" : "-"} ${Math.abs(msum)} = <strong>${s.total}</strong></span></div>`);
-  const crit = st.mode !== "soak" && det.count ? `<div class="wc-dline wc-on"><span class="wc-dname">Ones</span><span>${det.ones} of ${det.count} dice showed 1${st.crit ? " (critical failure)" : ""}</span></div>` : "";
+  const crit = st.mode !== "soak" && det.count ? `<div class="wc-dline wc-on"><span class="wc-dname">Ones</span><span>${det.ones} of ${det.count} dice showed 1${st.crit && !st.pp?.shortCrit ? " (critical failure)" : ""}</span></div>` : "";
   const modList = mods.length ? `<div class="wc-dline wc-on"><span class="wc-dname">Modifiers</span><span>${mods.map(m => `${esc(m.label)} ${sign(m.value)}`).join(", ")}</span></div>` : "";
   return `<details class="wc-detail"><summary>Dice and modifiers</summary>${lines.join("")}${modList}${sums.join("")}${crit}</details>`;
 }
@@ -209,6 +209,22 @@ export function creativeFor(st) {
   return !!actor && SWADE.isWildCard(actor) && inCombat(actor);
 }
 
+const GANG = new Set(["Gang up", "Target gang-up defence"]);
+/**
+ * A Sweep is one roll shown on one card per target, but Gang Up depends on the target: put this target's own Gang Up modifiers
+ * on a roll result or card state in place of whatever Gang Up it carries, and move the totals by the difference.
+ */
+export function withGang(r, gang) {
+  const keep = mods => (mods ?? []).filter(m => !GANG.has(m.label));
+  const delta = modSum(gang) - modSum((r.mods ?? []).filter(m => GANG.has(m.label)));
+  return {
+    ...r, mods: [...keep(r.mods), ...gang],
+    shots: (r.shots ?? []).map(s => ({ ...s, total: s.total + delta })),
+    ...(r.pool ? { pool: { ...r.pool, mods: [...keep(r.pool.mods), ...gang] } } : {})
+  };
+}
+const gangOf = st => (st?.mods ?? []).filter(m => GANG.has(m.label));
+
 /**
  * Does a total succeed on this card? Usually it must meet the TN. In a Test the defender's total is the TN, and in an opposed roll
  * the defender wins ties (SWADE: the defender must meet or exceed the attacker's total), so there the total must beat it.
@@ -316,6 +332,8 @@ async function reroll(message, { free = false } = {}) {
   const fresh = { shots: st.shots, crit: st.crit, mods: st.mods, detail: st.detail, notes: st.notes, rerolls: st.rerolls, pool: st.pool };
   const sibs = st.sweepGroup ? game.messages.filter(m => m.id !== message.id && m.flags?.[ID]?.state?.sweepGroup === st.sweepGroup && !m.flags[ID].superseded) : [];
   const all = [[message, st], ...sibs.map(m => [m, { ...foundry.utils.deepClone(m.flags[ID].state), ...foundry.utils.deepClone(fresh) }])];
+  // Each Sweep card keeps its own target's Gang Up (the roll carries the clicked card's).
+  if (st.sweepGroup) for (const pair of all) pair[1] = withGang(pair[1], gangOf(pair[0].flags[ID].state));
   for (const [m, s] of all) {
     // A power card's statuses follow the reroll: the new card takes the old card's effects off, then puts on its own result.
     if (s.powerFx) s.powerFx = { ...s.powerFx, from: m.id };
