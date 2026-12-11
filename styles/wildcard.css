@@ -425,3 +425,95 @@ button.wc-give:hover, button.wc-give-money:hover { opacity: 1; }
 .application.wc-stash-app .wc-stash-qty { width: 52px; flex: 0 0 auto; }
 .application.wc-stash-app button.wc-qm-btn { padding: 4px 10px; }
 button.wc-stash-button { flex: 1 1 100%; }
+
+/* Turn banner (scripts/turnbanner.js). The layout and motion here are shared by every theme; the Default look is the
+   body.wc-theme-default block, the other themes' looks are in themes.css. The banner is a 960 x 250 box: the frame is its
+   lower 170 px and a cut-out portrait rises out of the frame into the 80 px above it. Only the frame and the portrait
+   take clicks (a click closes it), so the canvas around them stays usable. */
+.wc-turn {
+  position: fixed; z-index: 70; top: 16px; left: 50%; width: 960px; height: 250px; margin-left: -480px;
+  pointer-events: none; color: #fff; font-family: var(--font-primary, Signika, sans-serif); transform-origin: 0 0;
+}
+.wc-turn-band { display: none; }
+.wc-turn-frame {
+  position: absolute; left: 0; right: 0; top: 80px; height: 170px; box-sizing: border-box; pointer-events: auto; cursor: pointer;
+  display: flex; align-items: center; gap: 22px; padding: 0 28px 0 240px;
+}
+.wc-turn-none .wc-turn-frame { padding-left: 40px; }
+.wc-turn-deco { position: absolute; inset: 0; pointer-events: none; }
+.wc-turn-text { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.wc-turn-text > * { flex-shrink: 0; }
+.wc-turn-kicker { font-size: 16px; font-weight: 700; }
+.wc-turn-name { font-size: 36px; font-weight: 700; line-height: 1.05; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.wc-turn-line { font-size: 15px; }
+.wc-turn-notes { display: flex; flex-wrap: wrap; gap: 4px 8px; }
+.wc-turn-note { padding: 2px 8px; font-size: 13px; font-weight: 600; border-radius: 3px; background: rgba(0, 0, 0, .45); }
+.wc-turn-card { position: relative; flex-shrink: 0; width: 92px; height: 129px; }
+.wc-turn-card img { display: block; width: 100%; height: 100%; border-radius: 5px; border: none; }
+.wc-turn-cardtext { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; border-radius: 5px;
+  background: #fbf8f1; color: #1d1d1d; font-size: 26px; font-weight: 700; }
+.wc-turn-next { position: relative; flex-shrink: 0; width: 112px; display: flex; flex-direction: column; gap: 6px; padding-left: 18px; }
+.wc-turn-nextlabel { font-size: 13px; }
+.wc-turn-nextpic { width: 52px; height: 52px; overflow: hidden; }
+.wc-turn-nextpic img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 8%; border: none; }
+.wc-turn-nextname { font-size: 15px; font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; }
+.wc-turn-portrait { position: absolute; pointer-events: auto; cursor: pointer; }
+.wc-turn-portrait img { display: block; border: none; }
+.wc-turn-portrait-in { position: relative; z-index: 1; }
+/* A figure with no background stands in the frame: cropped at the frame's lower edge, its head above the frame. */
+.wc-turn-cutout .wc-turn-portrait { left: 4px; top: 0; width: 236px; height: 246px; overflow: hidden; }
+.wc-turn-cutout .wc-turn-portrait img { width: 160%; margin: -14px 0 0 -32%; }
+/* A picture with a background is a framed card floating over both edges of the frame. */
+.wc-turn-square .wc-turn-portrait { left: 24px; top: 56px; width: 200px; height: 200px; box-sizing: border-box; padding: 4px; }
+.wc-turn-square .wc-turn-portrait-in { width: 100%; height: 100%; overflow: hidden; }
+.wc-turn-square .wc-turn-portrait img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
+/* A hidden combatant, as players see it: a black silhouette, or a blurred, darkened picture. */
+.wc-turn-hidden.wc-turn-cutout .wc-turn-portrait img { filter: brightness(0) drop-shadow(0 0 6px var(--wc-turn-glow, rgba(255, 255, 255, .35))) !important; }
+.wc-turn-hidden.wc-turn-square .wc-turn-portrait img { filter: blur(16px) brightness(.32) saturate(.3) !important; transform: scale(1.25); }
+/* Over the blurred picture, a wash in the theme's colour and a dark vignette, so no shape or colour reads through. */
+.wc-turn-veil { position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 55%, transparent 10%, rgba(0, 0, 0, .7) 95%),
+    linear-gradient(color-mix(in srgb, var(--wc-turn-glow, rgba(120, 120, 120, .6)) 45%, transparent), color-mix(in srgb, var(--wc-turn-glow, rgba(120, 120, 120, .6)) 45%, transparent)); }
+
+/* Entrance: the frame sweeps in, the figure rises out of it, the card turns over. Leaving is a fade. */
+@keyframes wc-turn-sweep { from { opacity: 0; transform: translateX(-48px); } to { opacity: 1; transform: none; } }
+@keyframes wc-turn-rise { from { transform: translateY(70%); } to { transform: none; } }
+@keyframes wc-turn-float { from { opacity: 0; transform: translateY(18px) scale(.94); } to { opacity: 1; transform: none; } }
+@keyframes wc-turn-flip { from { transform: perspective(600px) rotateY(90deg); } to { transform: perspective(600px) rotateY(0); } }
+@keyframes wc-turn-fade { from { opacity: 0; } to { opacity: 1; } }
+.wc-turn-frame, .wc-turn-band { animation: wc-turn-sweep 350ms ease-out both; }
+.wc-turn-cutout .wc-turn-portrait-in { animation: wc-turn-rise 450ms 120ms cubic-bezier(.2, .8, .3, 1) both; }
+.wc-turn-square .wc-turn-portrait { animation: wc-turn-float 400ms 120ms ease-out both; }
+.wc-turn-card { animation: wc-turn-flip 380ms 300ms ease-out both; }
+.wc-turn { transition: opacity 400ms ease; }
+.wc-turn.wc-turn-out { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .wc-turn * { animation: none !important; }
+  .wc-turn { animation: wc-turn-fade 300ms both; }
+}
+
+/* Default: a full-width band in the acting player's colour (the GM's for everyone else), with the frame inside it. */
+body.wc-theme-default .wc-turn-band {
+  display: block; position: absolute; top: 96px; height: 140px; left: -3000px; width: 7000px;
+  background: color-mix(in srgb, var(--wc-turn-color) 42%, transparent);
+  border-top: 4px solid var(--wc-turn-color); border-bottom: 4px solid var(--wc-turn-color); box-shadow: 0 10px 26px rgba(0, 0, 0, .45);
+}
+body.wc-theme-default .wc-turn-frame { top: 100px; height: 140px; }
+body.wc-theme-default .wc-turn-text { text-shadow: 0 2px 6px rgba(0, 0, 0, .6); }
+body.wc-theme-default .wc-turn-kicker { order: 2; color: #f0eaf8; font-size: 15px; font-weight: 400; }
+body.wc-theme-default .wc-turn-mine .wc-turn-kicker { color: #fff; font-weight: 700; }
+body.wc-theme-default .wc-turn-name { font-size: 40px; }
+body.wc-theme-default .wc-turn-line { order: 3; color: #f0eaf8; }
+body.wc-theme-default .wc-turn-notes { order: 4; }
+body.wc-theme-default .wc-turn-card { width: 84px; height: 118px; }
+body.wc-theme-default .wc-turn-card img { box-shadow: 0 4px 12px rgba(0, 0, 0, .5); }
+body.wc-theme-default .wc-turn-next { border-left: 1px solid rgba(255, 255, 255, .35); }
+body.wc-theme-default .wc-turn-nextlabel { color: #f0eaf8; }
+body.wc-theme-default .wc-turn-nextpic { width: 48px; height: 48px; border-radius: 50%; background: rgba(0, 0, 0, .35); box-shadow: inset 0 0 0 2px #fff; }
+body.wc-theme-default .wc-turn-nextname { text-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
+body.wc-theme-default .wc-turn-cutout .wc-turn-portrait { top: 0; height: 240px; }
+body.wc-theme-default .wc-turn-cutout .wc-turn-portrait img { filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .6)); }
+body.wc-theme-default .wc-turn-square .wc-turn-portrait { top: 76px; background: var(--wc-turn-color); border-radius: 8px;
+  box-shadow: 0 0 0 2px #fff, 0 0 22px color-mix(in srgb, var(--wc-turn-color) 70%, transparent), 0 16px 30px rgba(0, 0, 0, .6); }
+body.wc-theme-default .wc-turn-square .wc-turn-portrait-in { border-radius: 5px; }

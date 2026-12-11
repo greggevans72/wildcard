@@ -1,4 +1,4 @@
-# WildCard 1.2.1
+# WildCard 1.3.0
 
 A Foundry VTT module for **Savage Worlds (SWADE)** that puts attacks, skill rolls, damage, soaking and area blasts on tidy chat cards, so most of a fight is a few clicks. Built for Foundry v13/v14 and SWADE 6.0.4.
 
@@ -30,6 +30,7 @@ WildCard isn't listed in Foundry's built-in module browser, so searching there w
 - **Edges and rules.** Rapid Fire, Rock and Roll!, Frenzy, Marksman, No Mercy, Dead Shot, Mighty Blow, Sweep, Two-Fisted, First Strike, Elan, Heavy Armor, Called Shot, Wild Attack, Desperate Attack and more.
 - **Quick modifiers.** Add any edge or ability of your own as a checkbox in the roll dialog.
 - **Fear checks** (optional), **group rolls** for Extras, and automatic **token setup** for new tokens. NPC tokens of the same creature are **numbered** as you place them (Goblin (1), Goblin (2)), and cards show each token's own name.
+- **Turn banner (optional).** When a combat turn starts, every screen shows a banner for a few seconds: who acts, their action card and who is next. See **Turn banner** below.
 - **Themes.** Default (none), Heroic Fantasy, Dark Fantasy, Sci-Fi, Horror, Modern, Light Side, Dark Side, Cyberpunk, Western or Supers for the chat cards and dialogs. Each genre theme has its own colors, fonts and card ornaments, and carries its look onto the character, NPC, vehicle and item sheets, SWADE's windows and, if you like, the whole interface.
 
 ## Settings
@@ -51,6 +52,13 @@ On by default (**Apply power effects** in the settings). When a core SWADE power
 - **Shaking it off.** Blind, Lower Trait, Sloth and an unwilling Intangibility roll Vigor or Spirit at the end of the target's turn to end the effect.
 - **Warrior's Gift** puts the chosen Combat Edge on the target's sheet while it lasts (and its Improved version with a raise). **Damage Field** rolls its damage at everyone next to the bearer when their turn ends.
 - A player's casting is applied by the GM's client, so a GM must be online. Turn the setting off to use SWADE's own drag-on effects instead.
+
+## Turn banner
+On by default (**Turn banner** in the settings). Each time a combat turn starts, everyone sees a banner styled after the table theme for about five seconds; click it to close it sooner.
+- **Who acts:** the combatant's portrait, name and round. The player who owns it sees "Your turn"; everyone else sees which player plays it.
+- **Their action card**, with reminders when they hold a Joker or are Shaken or Stunned, and who acts next ("New round" at the end of the round).
+- **Portraits:** a picture with a transparent background stands out of the banner; any other picture sits in a frame in the theme's style.
+- **Hidden combatants:** players see a veiled portrait, a face-down card and a line such as "Something stirs in the dark" in place of the name. The GM and the combatant's owner see it as it is.
 
 ## Fear checks
 Off by default. Turn on **Enable Fear checks**, then type `/fear` (or `/fear -2`), press Alt+F, or run `WildCard.fear()`.

@@ -19,6 +19,7 @@ import { registerPartyLoot } from "./party-loot.js";
 import { registerMapLoot } from "./map-loot.js";
 import { registerMerchants } from "./merchant.js";
 import { registerPowerStatuses } from "./power-status.js";
+import { registerTurnBanner } from "./turnbanner.js";
 
 Hooks.once("init", () => {
   // The chat log draws its saved messages before "ready", so the card hooks must be in place by now or old cards would come back with every button and no click handlers.
@@ -177,6 +178,12 @@ Hooks.once("init", () => {
     choices: { better: "The better result", new: "The new result" }
   });
 
+  game.settings.register(ID, "turnBanner", {
+    name: "Turn banner",
+    hint: "Show a banner on every screen when a combat turn starts: who acts, their action card and who's next, in the table theme's style.",
+    scope: "world", config: true, type: Boolean, default: true
+  });
+
   game.keybindings.register(ID, "fear", {
     name: "Fear check (GM)",
     editable: [{ key: "KeyF", modifiers: ["Alt"] }],
@@ -214,6 +221,7 @@ Hooks.once("ready", () => {
   if (game.system.id !== "swade") return console.warn("WildCard | SWADE system not active.");
   registerManeuver();
   registerUI();
+  registerTurnBanner();
   registerSheetClicks();
   registerTokenSetup();
 

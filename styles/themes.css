@@ -1187,3 +1187,294 @@ body.wc-theme-supers :is(.wc-tablecard, .wc-rollcard) .formula-list li.die { --w
 /* Dice So Nice's first-time welcome card: its buttons came out dark text on a dark card in dark themes. */
 body.wc-pal .chat-message .dice-so-nice button { background: var(--wc-t-panel); color: var(--wc-t-text-hi); border: 1px solid var(--wc-t-line); }
 body.wc-pal .chat-message .dice-so-nice button:hover { border-color: var(--wc-t-glow); }
+
+/* =====================================================================================================================
+   Turn banner, one block per theme (layout, motion and the Default look are in wildcard.css). Each theme dresses the same
+   elements: the frame (.wc-turn-frame, with .wc-turn-deco and the pseudo-elements for its ornaments), the text column,
+   the card, the Next column and the portrait (.wc-turn-cutout: a figure rising out of the frame; .wc-turn-square: a
+   framed picture floating over it). Tilts use the rotate property, because the entrance animations set transform.
+   ===================================================================================================================== */
+
+/* ---------- Dark Side: black and red, corner brackets and ticks, red glow ---------- */
+body.wc-theme-darkside .wc-turn { --wc-turn-glow: rgba(255, 40, 40, .75); }
+body.wc-theme-darkside .wc-turn-frame { background: linear-gradient(160deg, #1a0a0c 0%, #0b0b0e 70%);
+  box-shadow: inset 0 0 0 1px #5a1a1e, 0 0 26px rgba(212, 32, 32, .35), 0 12px 30px rgba(0, 0, 0, .6); }
+body.wc-theme-darkside .wc-turn-deco { inset: 4px; background:
+  linear-gradient(#c01818, #c01818) 0 0 / 26px 2px no-repeat, linear-gradient(#c01818, #c01818) 0 0 / 2px 26px no-repeat,
+  linear-gradient(#c01818, #c01818) 100% 100% / 26px 2px no-repeat, linear-gradient(#c01818, #c01818) 100% 100% / 2px 26px no-repeat,
+  linear-gradient(#c01818, #c01818) calc(100% - 4px) 0 / 12px 2px no-repeat, linear-gradient(#c01818, #c01818) calc(100% - 20px) 0 / 12px 2px no-repeat,
+  linear-gradient(#c01818, #c01818) calc(100% - 36px) 0 / 12px 2px no-repeat; }
+body.wc-theme-darkside .wc-turn-kicker { color: #ff3a3a; letter-spacing: .24em; text-transform: uppercase; text-shadow: 0 0 10px rgba(255, 58, 58, .6); }
+body.wc-theme-darkside .wc-turn-name { color: #fff; letter-spacing: .06em; text-transform: uppercase; text-shadow: 0 0 14px rgba(255, 58, 58, .45); }
+body.wc-theme-darkside .wc-turn-line { color: #d9bcbc; font-size: 14px; letter-spacing: .08em; text-transform: uppercase; }
+body.wc-theme-darkside .wc-turn-note { background: rgba(192, 24, 24, .2); box-shadow: inset 0 0 0 1px #c01818; color: #ffd9d9; border-radius: 0; }
+body.wc-theme-darkside .wc-turn-card img { rotate: -5deg; box-shadow: 0 0 0 1px #8a1a1a, 0 0 18px rgba(255, 58, 58, .45); }
+body.wc-theme-darkside .wc-turn-next { gap: 8px; border-left: 1px solid #4a1215; }
+body.wc-theme-darkside .wc-turn-nextlabel { color: #a99496; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
+body.wc-theme-darkside .wc-turn-nextpic { background: #240c0f; box-shadow: inset 0 0 0 1px #8a1a1a; }
+body.wc-theme-darkside .wc-turn-nextname { color: #ece2e2; }
+body.wc-theme-darkside .wc-turn-cutout .wc-turn-portrait img { filter: drop-shadow(0 0 10px rgba(255, 40, 40, .4)); }
+body.wc-theme-darkside .wc-turn-square .wc-turn-portrait { rotate: -2deg; padding: 5px; background: #0d0608;
+  box-shadow: inset 0 0 0 1px #c01818, 0 0 26px rgba(255, 58, 58, .5), 0 18px 30px rgba(0, 0, 0, .7); }
+body.wc-theme-darkside .wc-turn-square .wc-turn-portrait::after { content: ""; position: absolute; inset: -6px; z-index: 2; pointer-events: none; background:
+  linear-gradient(#ff3a3a, #ff3a3a) 0 0 / 26px 2px no-repeat, linear-gradient(#ff3a3a, #ff3a3a) 0 0 / 2px 26px no-repeat,
+  linear-gradient(#ff3a3a, #ff3a3a) 100% 100% / 26px 2px no-repeat, linear-gradient(#ff3a3a, #ff3a3a) 100% 100% / 2px 26px no-repeat; }
+
+/* ---------- Dark Fantasy: soot and tarnished gold, a double rule, thorns in two corners ---------- */
+body.wc-theme-darkfantasy .wc-turn { --wc-turn-glow: rgba(226, 166, 74, .7); font-family: "WC Alegreya", Georgia, serif; }
+body.wc-theme-darkfantasy .wc-turn-frame { background: radial-gradient(ellipse at 50% 0%, rgba(214, 150, 70, .1), transparent 60%), #171814;
+  border: 3px double #a88a4a; box-shadow: 0 0 0 1px #0b0b09, 0 14px 30px rgba(0, 0, 0, .65); }
+body.wc-theme-darkfantasy .wc-turn-deco { inset: 6px; border: 1px solid rgba(168, 138, 74, .35); }
+body.wc-theme-darkfantasy .wc-turn-deco::before, body.wc-theme-darkfantasy .wc-turn-deco::after,
+body.wc-theme-darkfantasy .wc-turn-square .wc-turn-portrait::before, body.wc-theme-darkfantasy .wc-turn-square .wc-turn-portrait::after {
+  content: ""; position: absolute; width: 40px; height: 40px; z-index: 2; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40' fill='none' stroke='%23a88a4a' stroke-width='1.6'%3E%3Cpath d='M2 38 C 6 22, 14 10, 38 2'/%3E%3Cpath d='M9 24 l-6 -3 M15 15 l-3 -6 M24 8 l1 -6 M12 20 l5 1 M20 11 l4 3'/%3E%3C/svg%3E") no-repeat; }
+body.wc-theme-darkfantasy .wc-turn-deco::before { left: -10px; top: -10px; }
+body.wc-theme-darkfantasy .wc-turn-deco::after { right: -10px; bottom: -10px; rotate: 180deg; }
+body.wc-theme-darkfantasy .wc-turn-kicker { color: #b9ab8c; font-style: italic; font-weight: 400; }
+body.wc-theme-darkfantasy .wc-turn-mine .wc-turn-kicker { color: #e2c27a; font-weight: 700; }
+body.wc-theme-darkfantasy .wc-turn-name { color: #efe4c8; font-family: "WC Grenze Gotisch", serif; font-weight: 600; font-size: 44px; line-height: 1; }
+body.wc-theme-darkfantasy .wc-turn-line { color: #b9ab8c; font-style: italic; }
+body.wc-theme-darkfantasy .wc-turn-note { padding: 4px 10px; background: #5a1410; box-shadow: inset 0 0 0 1px #a88a4a; color: #f0d79a; font-weight: 700; border-radius: 0; }
+body.wc-theme-darkfantasy .wc-turn-card img { border-radius: 4px; rotate: 4deg; box-shadow: 0 0 0 1px #a88a4a, 0 0 22px rgba(226, 166, 74, .55); }
+body.wc-theme-darkfantasy .wc-turn-next { gap: 8px; border-left: 1px solid rgba(168, 138, 74, .4); }
+body.wc-theme-darkfantasy .wc-turn-nextlabel { color: #b9ab8c; font-size: 14px; font-style: italic; }
+body.wc-theme-darkfantasy .wc-turn-nextpic { background: #22231d; box-shadow: inset 0 0 0 1px #a88a4a; }
+body.wc-theme-darkfantasy .wc-turn-nextname { color: #e6dcc4; font-size: 16px; font-weight: 700; }
+body.wc-theme-darkfantasy .wc-turn-cutout .wc-turn-portrait img { filter: sepia(.25) drop-shadow(0 6px 10px rgba(0, 0, 0, .6)); }
+body.wc-theme-darkfantasy .wc-turn-square .wc-turn-portrait { rotate: 2deg; padding: 6px; background: #171814; border: 3px double #a88a4a;
+  box-shadow: 0 0 0 1px #0b0b09, 0 0 20px rgba(226, 166, 74, .25), 0 18px 30px rgba(0, 0, 0, .7); }
+body.wc-theme-darkfantasy .wc-turn-square .wc-turn-portrait::before { left: -12px; top: -12px; }
+body.wc-theme-darkfantasy .wc-turn-square .wc-turn-portrait::after { right: -12px; bottom: -12px; rotate: 180deg; }
+
+/* ---------- Heroic Fantasy: vellum in a tooled-leather border, gold corners, oxblood ink ---------- */
+body.wc-theme-heroic .wc-turn { --wc-turn-glow: rgba(201, 161, 74, .9); font-family: "WC Crimson Pro", Georgia, serif; }
+body.wc-theme-heroic .wc-turn-frame { border: 7px solid #4a2616; border-radius: 3px;
+  background: radial-gradient(ellipse at 25% 15%, rgba(255, 251, 238, .75), transparent 55%), radial-gradient(ellipse at 85% 95%, rgba(168, 118, 58, .22), transparent 60%), #ecdcb6;
+  box-shadow: inset 0 0 0 2px #c9a14a, inset 0 0 26px rgba(120, 70, 20, .25), 0 14px 30px rgba(0, 0, 0, .6); }
+body.wc-theme-heroic .wc-turn-deco { inset: 6px; background:
+  linear-gradient(#c9a14a, #c9a14a) 0 0 / 30px 3px no-repeat, linear-gradient(#c9a14a, #c9a14a) 0 0 / 3px 30px no-repeat,
+  linear-gradient(#c9a14a, #c9a14a) 100% 0 / 30px 3px no-repeat, linear-gradient(#c9a14a, #c9a14a) 100% 0 / 3px 30px no-repeat,
+  linear-gradient(#c9a14a, #c9a14a) 0 100% / 30px 3px no-repeat, linear-gradient(#c9a14a, #c9a14a) 0 100% / 3px 30px no-repeat,
+  linear-gradient(#c9a14a, #c9a14a) 100% 100% / 30px 3px no-repeat, linear-gradient(#c9a14a, #c9a14a) 100% 100% / 3px 30px no-repeat; }
+body.wc-theme-heroic .wc-turn-text { gap: 4px; }
+body.wc-theme-heroic .wc-turn-kicker { display: flex; align-items: center; gap: 10px; color: #8a1e12; font-family: "WC Cinzel", Georgia, serif; letter-spacing: .12em; }
+body.wc-theme-heroic .wc-turn-kicker::before { content: ""; flex-shrink: 0; width: 80px; height: 8px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='8' viewBox='0 0 80 8'%3E%3Cpath d='M0 4 H34 M46 4 H80' stroke='%23c9a14a' stroke-width='1.5'/%3E%3Cpath d='M40 0 L44 4 L40 8 L36 4 Z' fill='%238a1e12'/%3E%3C/svg%3E") no-repeat; }
+body.wc-theme-heroic .wc-turn-name { color: #2a1a0e; font-family: "WC Cinzel", Georgia, serif; font-size: 34px; line-height: 1.1; }
+body.wc-theme-heroic .wc-turn-line { color: #5a4230; font-size: 17px; font-style: italic; }
+body.wc-theme-heroic .wc-turn-note { background: #8a1e12; box-shadow: inset 0 0 0 1px #c9a14a; color: #f6ead0; font-size: 14px; border-radius: 2px; }
+body.wc-theme-heroic .wc-turn-card img { rotate: -4deg; box-shadow: 0 0 0 2px #c9a14a, 0 6px 14px rgba(74, 38, 22, .45); }
+body.wc-theme-heroic .wc-turn-next { border-left: 1px solid rgba(138, 30, 18, .35); }
+body.wc-theme-heroic .wc-turn-nextlabel { color: #5a4230; font-size: 15px; font-style: italic; }
+body.wc-theme-heroic .wc-turn-nextpic { border-radius: 50%; background: #d9c49a; box-shadow: inset 0 0 0 2px #c9a14a; }
+body.wc-theme-heroic .wc-turn-nextname { color: #2a1a0e; font-size: 17px; }
+body.wc-theme-heroic .wc-turn-cutout .wc-turn-portrait img { filter: drop-shadow(0 6px 10px rgba(40, 20, 10, .55)); }
+body.wc-theme-heroic .wc-turn-square .wc-turn-portrait { rotate: -3deg; padding: 8px; background: #4a2616; border-radius: 3px;
+  box-shadow: inset 0 0 0 2px #c9a14a, 0 18px 30px rgba(30, 15, 5, .7); }
+body.wc-theme-heroic .wc-turn-square .wc-turn-portrait-in { box-shadow: 0 0 0 2px #c9a14a; }
+body.wc-theme-heroic .wc-turn-square .wc-turn-portrait::after { content: ""; position: absolute; inset: 3px; z-index: 2; pointer-events: none; background:
+  linear-gradient(#e2c27a, #e2c27a) 0 0 / 22px 3px no-repeat, linear-gradient(#e2c27a, #e2c27a) 0 0 / 3px 22px no-repeat,
+  linear-gradient(#e2c27a, #e2c27a) 100% 0 / 22px 3px no-repeat, linear-gradient(#e2c27a, #e2c27a) 100% 0 / 3px 22px no-repeat,
+  linear-gradient(#e2c27a, #e2c27a) 0 100% / 22px 3px no-repeat, linear-gradient(#e2c27a, #e2c27a) 0 100% / 3px 22px no-repeat,
+  linear-gradient(#e2c27a, #e2c27a) 100% 100% / 22px 3px no-repeat, linear-gradient(#e2c27a, #e2c27a) 100% 100% / 3px 22px no-repeat; }
+
+/* ---------- Sci-Fi: a console readout with cut corners, a cyan outline, HUD brackets and a segmented status line ---------- */
+body.wc-theme-scifi .wc-turn { --wc-turn-glow: rgba(73, 211, 255, .85); font-family: "WC Exo 2", "Segoe UI", sans-serif; }
+body.wc-theme-scifi .wc-turn-frame { filter: drop-shadow(0 0 12px rgba(43, 179, 230, .45)) drop-shadow(0 12px 20px rgba(0, 0, 0, .6)); }
+body.wc-theme-scifi .wc-turn-frame::before { content: ""; position: absolute; inset: 0; background: #2bb3e6;
+  clip-path: polygon(22px 0, 100% 0, 100% calc(100% - 22px), calc(100% - 22px) 100%, 0 100%, 0 22px); }
+body.wc-theme-scifi .wc-turn-deco { inset: 1px; background: linear-gradient(180deg, #0f1a2b, #0a111d);
+  clip-path: polygon(21px 0, 100% 0, 100% calc(100% - 21px), calc(100% - 21px) 100%, 0 100%, 0 21px); }
+body.wc-theme-scifi .wc-turn-deco::before { content: ""; position: absolute; left: 239px; top: 7px; width: 46%; height: 3px;
+  background: repeating-linear-gradient(90deg, #2bb3e6 0 10px, transparent 10px 14px); }
+body.wc-theme-scifi .wc-turn-none .wc-turn-deco::before { left: 39px; }
+body.wc-theme-scifi .wc-turn-deco::after { content: ""; position: absolute; inset: 7px; background:
+  linear-gradient(#49d3ff, #49d3ff) 100% 0 / 18px 2px no-repeat, linear-gradient(#49d3ff, #49d3ff) 100% 0 / 2px 18px no-repeat,
+  linear-gradient(#49d3ff, #49d3ff) 0 100% / 18px 2px no-repeat, linear-gradient(#49d3ff, #49d3ff) 0 100% / 2px 18px no-repeat; }
+body.wc-theme-scifi .wc-turn-kicker { color: #7fe3ff; font-family: "WC Orbitron", sans-serif; font-size: 13px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; }
+body.wc-theme-scifi .wc-turn-name { color: #f2f9ff; font-family: "WC Orbitron", sans-serif; font-size: 30px; line-height: 1.1; letter-spacing: .06em;
+  text-transform: uppercase; text-shadow: 0 0 12px rgba(127, 227, 255, .55); }
+body.wc-theme-scifi .wc-turn-line { color: #a3bbd0; font-size: 16px; }
+body.wc-theme-scifi .wc-turn-note { background: rgba(73, 211, 255, .12); box-shadow: inset 0 0 0 1px #49d3ff; color: #c8f2ff; border-radius: 0; }
+body.wc-theme-scifi .wc-turn-card img { border-radius: 3px; box-shadow: 0 0 0 1px #49d3ff, 0 0 16px rgba(73, 211, 255, .5); }
+body.wc-theme-scifi .wc-turn-next { gap: 8px; border-left: 1px solid #24476b; }
+body.wc-theme-scifi .wc-turn-nextlabel { color: #8aa2b8; font-family: "WC Orbitron", sans-serif; font-size: 11px; letter-spacing: .18em; text-transform: uppercase; }
+body.wc-theme-scifi .wc-turn-nextpic { background: #10233a; box-shadow: inset 0 0 0 1px #49d3ff; }
+body.wc-theme-scifi .wc-turn-nextname { color: #d4e6f5; font-size: 16px; }
+body.wc-theme-scifi .wc-turn-cutout .wc-turn-portrait img { filter: drop-shadow(0 0 10px rgba(73, 211, 255, .35)); }
+body.wc-theme-scifi .wc-turn-square .wc-turn-portrait { padding: 8px; filter: drop-shadow(0 0 12px rgba(73, 211, 255, .55)) drop-shadow(0 16px 18px rgba(0, 0, 0, .6)); }
+body.wc-theme-scifi .wc-turn-square .wc-turn-portrait::before { content: ""; position: absolute; inset: 0; background: #49d3ff;
+  clip-path: polygon(24px 0, 100% 0, 100% calc(100% - 24px), calc(100% - 24px) 100%, 0 100%, 0 24px); }
+body.wc-theme-scifi .wc-turn-square .wc-turn-portrait::after { content: ""; position: absolute; inset: 3px; background: #0b1422;
+  clip-path: polygon(22px 0, 100% 0, 100% calc(100% - 22px), calc(100% - 22px) 100%, 0 100%, 0 22px); }
+body.wc-theme-scifi .wc-turn-square .wc-turn-portrait-in { clip-path: polygon(18px 0, 100% 0, 100% calc(100% - 18px), calc(100% - 18px) 100%, 0 100%, 0 18px); }
+
+/* ---------- Light Side: a gunmetal plate, a clipped printout, the portrait as a blue hologram ---------- */
+body.wc-theme-lightside .wc-turn { --wc-turn-glow: rgba(159, 219, 230, .85); font-family: "WC Barlow", Arial, sans-serif; }
+body.wc-theme-lightside .wc-turn-frame { gap: 20px; padding-right: 26px; border-radius: 3px; background: linear-gradient(180deg, #5b6268, #3c4247);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), inset 0 0 0 1px #2a2e32, 0 14px 30px rgba(0, 0, 0, .6); }
+body.wc-theme-lightside .wc-turn-cutout .wc-turn-frame { padding-left: 174px; }
+body.wc-theme-lightside .wc-turn-text { align-self: stretch; margin: 16px 0; box-sizing: border-box; padding: 18px 22px 14px; gap: 2px; justify-content: center;
+  background: radial-gradient(ellipse at 85% 15%, rgba(120, 100, 70, .14), transparent 40%), radial-gradient(ellipse at 10% 95%, rgba(90, 80, 60, .16), transparent 45%), #d9d5cb;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .45); }
+body.wc-theme-lightside .wc-turn-text::before { content: ""; position: absolute; left: 50%; top: -10px; width: 64px; height: 18px; margin-left: -32px;
+  border-radius: 3px; background: linear-gradient(180deg, #c9ced2, #7d858b); box-shadow: 0 1px 2px rgba(0, 0, 0, .5); }
+body.wc-theme-lightside .wc-turn-kicker { color: #7a2418; font-family: "WC Saira Condensed", sans-serif; font-size: 18px; letter-spacing: .14em; text-transform: uppercase; }
+body.wc-theme-lightside .wc-turn-name { color: #1f2326; font-family: "WC Saira Condensed", sans-serif; font-size: 40px; line-height: 1; text-transform: uppercase; }
+body.wc-theme-lightside .wc-turn-line { color: #4a5056; font-family: "WC Share Tech Mono", monospace; font-size: 14px; margin-top: 4px; }
+body.wc-theme-lightside .wc-turn-notes { margin-top: 4px; }
+/* The printout is shorter than the other themes' frames: with notes on it, the name steps down a size. */
+body.wc-theme-lightside .wc-turn-text:has(.wc-turn-notes) { padding: 12px 18px 10px; }
+body.wc-theme-lightside .wc-turn-text:has(.wc-turn-notes) .wc-turn-name { font-size: 30px; }
+body.wc-theme-lightside .wc-turn-note { background: #7a2418; color: #f3ece0; border-radius: 2px; }
+body.wc-theme-lightside .wc-turn-card img { border-radius: 4px; box-shadow: 0 0 0 1px #2a2e32, 0 4px 10px rgba(0, 0, 0, .5); }
+body.wc-theme-lightside .wc-turn-next { width: 104px; gap: 8px; padding: 10px 12px; background: #0e1418; border-radius: 2px; box-shadow: inset 0 0 0 1px #1d2328; }
+body.wc-theme-lightside .wc-turn-nextlabel { color: #9fdbe6; font-family: "WC Share Tech Mono", monospace; font-size: 12px; text-transform: uppercase; }
+body.wc-theme-lightside .wc-turn-nextpic { width: 48px; height: 48px; background: #0c1216; box-shadow: inset 0 0 0 1px #2f4248; }
+body.wc-theme-lightside .wc-turn-nextpic img { filter: grayscale(1) sepia(1) hue-rotate(150deg) saturate(2); }
+body.wc-theme-lightside .wc-turn-nextname { color: #d8eef2; }
+/* The cut-out figure is projected inside a dark window at the left of the plate. */
+body.wc-theme-lightside .wc-turn-cutout .wc-turn-portrait { left: 18px; top: 97px; width: 136px; height: 136px; border-radius: 2px;
+  background: radial-gradient(ellipse at 50% 100%, rgba(159, 219, 230, .35), transparent 70%), #0c1216; box-shadow: inset 0 0 0 1px #1d2328, inset 0 0 18px rgba(0, 0, 0, .8); }
+body.wc-theme-lightside .wc-turn-cutout .wc-turn-portrait img { width: 168%; margin: -3% 0 0 -34%; opacity: .85;
+  filter: grayscale(1) sepia(1) hue-rotate(150deg) saturate(2.2) brightness(1.15); }
+body.wc-theme-lightside .wc-turn-portrait::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(159, 219, 230, .16) 0 1px, transparent 1px 3px); }
+body.wc-theme-lightside .wc-turn-square .wc-turn-portrait { rotate: -2deg; padding: 9px; border-radius: 3px; background: linear-gradient(180deg, #6a7177, #3c4247);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), inset 0 0 0 1px #2a2e32, 0 18px 30px rgba(0, 0, 0, .7); }
+body.wc-theme-lightside .wc-turn-square .wc-turn-portrait::after { inset: 9px; }
+body.wc-theme-lightside .wc-turn-square .wc-turn-portrait-in { background: #0c1216; box-shadow: inset 0 0 0 1px #1d2328; }
+body.wc-theme-lightside .wc-turn-square .wc-turn-portrait img { opacity: .9; filter: grayscale(1) sepia(1) hue-rotate(150deg) saturate(2.2) brightness(1.05); }
+body.wc-theme-lightside .wc-turn-square .wc-turn-portrait::before { content: ""; position: absolute; left: 50%; top: -9px; z-index: 3; width: 60px; height: 16px; margin-left: -30px;
+  border-radius: 3px; background: linear-gradient(180deg, #c9ced2, #7d858b); box-shadow: 0 1px 2px rgba(0, 0, 0, .5); }
+
+/* ---------- Cyberpunk: magenta outline with a clipped corner, scanlines, a hazard stripe, chromatic offset ---------- */
+body.wc-theme-cyberpunk .wc-turn { --wc-turn-glow: rgba(255, 43, 214, .85); font-family: "WC Chakra Petch", sans-serif; }
+body.wc-theme-cyberpunk .wc-turn-frame { filter: drop-shadow(0 0 14px rgba(255, 43, 214, .45)) drop-shadow(0 12px 20px rgba(0, 0, 0, .6)); }
+body.wc-theme-cyberpunk .wc-turn-frame::before { content: ""; position: absolute; inset: 0; background: #ff2bd6;
+  clip-path: polygon(0 0, calc(100% - 34px) 0, 100% 34px, 100% 100%, 0 100%); }
+body.wc-theme-cyberpunk .wc-turn-deco { inset: 2px; background: repeating-linear-gradient(-45deg, rgba(255, 255, 255, .025) 0 2px, transparent 2px 7px), #111117;
+  clip-path: polygon(0 0, calc(100% - 33px) 0, 100% 33px, 100% 100%, 0 100%); }
+body.wc-theme-cyberpunk .wc-turn-deco::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 8px;
+  background: repeating-linear-gradient(-45deg, #fcee0a 0 10px, #111117 10px 20px); }
+body.wc-theme-cyberpunk .wc-turn-kicker { color: #fcee0a; letter-spacing: .16em; text-transform: uppercase; }
+body.wc-theme-cyberpunk .wc-turn-kicker::before { content: "// "; }
+body.wc-theme-cyberpunk .wc-turn-name { color: #fff; font-size: 38px; line-height: 1; text-transform: uppercase;
+  text-shadow: 2px 0 0 rgba(255, 43, 214, .7), -2px 0 0 rgba(0, 240, 255, .5); }
+body.wc-theme-cyberpunk .wc-turn-line { color: #d9b8d4; }
+body.wc-theme-cyberpunk .wc-turn-note { display: flex; align-items: center; gap: 6px; padding: 3px 10px 3px 8px; border-radius: 0;
+  background: rgba(252, 238, 10, .12); box-shadow: inset 0 0 0 1px #fcee0a; color: #fcee0a; font-weight: 500; }
+body.wc-theme-cyberpunk .wc-turn-note::before { content: ""; flex-shrink: 0; width: 14px; height: 14px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%23fcee0a' stroke-width='1.8'%3E%3Cpath d='M8 1.5 L15 14 H1 Z'/%3E%3Cpath d='M8 6 V9.5 M8 11.5 V12'/%3E%3C/svg%3E") 0 0 / 14px 14px no-repeat; }
+body.wc-theme-cyberpunk .wc-turn-card img { border-radius: 0; clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%); }
+body.wc-theme-cyberpunk .wc-turn-card { filter: drop-shadow(0 0 1px #ff2bd6) drop-shadow(0 0 1px #ff2bd6); }
+body.wc-theme-cyberpunk .wc-turn-next { gap: 8px; border-left: 1px solid #5a1f55; }
+body.wc-theme-cyberpunk .wc-turn-nextlabel { color: #c48bbd; font-family: "WC Share Tech Mono", monospace; text-transform: uppercase; }
+body.wc-theme-cyberpunk .wc-turn-nextpic { background: #1d0f1d; box-shadow: inset 0 0 0 1px #ff2bd6; }
+body.wc-theme-cyberpunk .wc-turn-nextname { color: #f2e6f0; font-size: 16px; font-weight: 500; }
+body.wc-theme-cyberpunk .wc-turn-cutout .wc-turn-portrait img { filter: drop-shadow(3px 0 0 rgba(255, 43, 214, .55)) drop-shadow(-3px 0 0 rgba(0, 240, 255, .4)); }
+body.wc-theme-cyberpunk .wc-turn-square .wc-turn-portrait { padding: 3px;
+  filter: drop-shadow(4px 0 0 rgba(255, 43, 214, .6)) drop-shadow(-3px 0 0 rgba(0, 240, 255, .45)) drop-shadow(0 0 16px rgba(255, 43, 214, .5)) drop-shadow(0 16px 18px rgba(0, 0, 0, .6)); }
+body.wc-theme-cyberpunk .wc-turn-square .wc-turn-portrait::before { content: ""; position: absolute; inset: 0; background: #ff2bd6;
+  clip-path: polygon(0 0, calc(100% - 30px) 0, 100% 30px, 100% 100%, 0 100%); }
+body.wc-theme-cyberpunk .wc-turn-square .wc-turn-portrait-in { clip-path: polygon(0 0, calc(100% - 29px) 0, 100% 29px, 100% 100%, 0 100%); }
+body.wc-theme-cyberpunk .wc-turn-square .wc-turn-portrait-in::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 8px;
+  background: repeating-linear-gradient(-45deg, #fcee0a 0 8px, #111117 8px 16px); }
+
+/* ---------- Horror: candlelit black with torn edges and an oxblood edge; a framed portrait is an old torn photograph ---------- */
+body.wc-theme-horror .wc-turn { --wc-turn-glow: rgba(160, 40, 30, .95); font-family: "WC Spectral", Georgia, serif; }
+body.wc-theme-horror .wc-turn-frame { filter: drop-shadow(0 0 1px #5a4636) drop-shadow(0 14px 22px rgba(0, 0, 0, .75)); }
+body.wc-theme-horror .wc-turn-deco { background: radial-gradient(ellipse at 50% 0%, #2a2420 0%, #13110f 75%);
+  clip-path: polygon(0.0% 3px, 3.1% 0px, 6.3% 5px, 9.4% 1px, 12.5% 4px, 15.6% 0px, 18.8% 6px, 21.9% 2px, 25.0% 3px, 28.1% 0px, 31.3% 5px, 34.4% 1px, 37.5% 4px, 40.6% 0px, 43.8% 6px, 46.9% 2px, 50.0% 3px, 53.1% 0px, 56.3% 5px, 59.4% 1px, 62.5% 4px, 65.6% 0px, 68.8% 6px, 71.9% 2px, 75.0% 3px, 78.1% 0px, 81.3% 5px, 84.4% 1px, 87.5% 4px, 90.6% 0px, 93.8% 6px, 96.9% 2px, 100.0% 3px, 100.0% calc(100% - 2px), 96.9% calc(100% - 3px), 93.8% calc(100% - 0px), 90.6% calc(100% - 6px), 87.5% calc(100% - 1px), 84.4% calc(100% - 4px), 81.3% calc(100% - 0px), 78.1% calc(100% - 5px), 75.0% calc(100% - 2px), 71.9% calc(100% - 3px), 68.8% calc(100% - 0px), 65.6% calc(100% - 6px), 62.5% calc(100% - 1px), 59.4% calc(100% - 4px), 56.3% calc(100% - 0px), 53.1% calc(100% - 5px), 50.0% calc(100% - 2px), 46.9% calc(100% - 3px), 43.8% calc(100% - 0px), 40.6% calc(100% - 6px), 37.5% calc(100% - 1px), 34.4% calc(100% - 4px), 31.3% calc(100% - 0px), 28.1% calc(100% - 5px), 25.0% calc(100% - 2px), 21.9% calc(100% - 3px), 18.8% calc(100% - 0px), 15.6% calc(100% - 6px), 12.5% calc(100% - 1px), 9.4% calc(100% - 4px), 6.3% calc(100% - 0px), 3.1% calc(100% - 5px), 0.0% calc(100% - 2px)); }
+body.wc-theme-horror .wc-turn-deco::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: linear-gradient(180deg, #7a1f1a, transparent); }
+body.wc-theme-horror .wc-turn-kicker { color: #a8977c; font-style: italic; font-weight: 400; }
+body.wc-theme-horror .wc-turn-mine .wc-turn-kicker { color: #d9c7a0; }
+body.wc-theme-horror .wc-turn-name { color: #efe2c4; font-family: "WC IM Fell English SC", Georgia, serif; font-weight: 400; font-size: 40px; }
+body.wc-theme-horror .wc-turn-line { color: #a8977c; font-style: italic; }
+body.wc-theme-horror .wc-turn-note { background: rgba(122, 31, 26, .4); box-shadow: inset 0 0 0 1px #7a1f1a; color: #efe2c4; font-style: italic; font-weight: 400; border-radius: 0; }
+body.wc-theme-horror .wc-turn-card img { border-radius: 4px; rotate: 3deg; box-shadow: 0 0 0 1px #5a4636, 0 6px 14px rgba(0, 0, 0, .6); }
+body.wc-theme-horror .wc-turn-next { gap: 8px; border-left: 1px solid #3a2e26; }
+body.wc-theme-horror .wc-turn-nextlabel { color: #a8977c; font-size: 14px; font-style: italic; }
+body.wc-theme-horror .wc-turn-nextpic { background: #201c18; box-shadow: inset 0 0 0 1px #5a4636; }
+body.wc-theme-horror .wc-turn-nextpic img { filter: sepia(.4); }
+body.wc-theme-horror .wc-turn-nextname { color: #e3d6b8; font-size: 16px; }
+body.wc-theme-horror .wc-turn-cutout .wc-turn-portrait img { filter: sepia(.3) drop-shadow(0 6px 10px rgba(0, 0, 0, .75)); }
+body.wc-theme-horror .wc-turn-square .wc-turn-portrait { rotate: 3deg; padding: 10px 10px 30px; background: linear-gradient(175deg, #efe2c4, #d4c3a0);
+  box-shadow: inset 0 0 18px rgba(90, 60, 30, .35), 0 18px 30px rgba(0, 0, 0, .75);
+  clip-path: polygon(0 2px, 12% 0, 25% 3px, 40% 0, 55% 2px, 70% 0, 85% 3px, 100% 1px, 100% 100%, 88% calc(100% - 3px), 72% 100%, 58% calc(100% - 2px), 41% 100%, 27% calc(100% - 3px), 13% 100%, 0 calc(100% - 2px)); }
+body.wc-theme-horror .wc-turn-square .wc-turn-portrait-in { background: #0d0b0a; }
+body.wc-theme-horror .wc-turn-square .wc-turn-portrait img { filter: sepia(.35) contrast(1.05); }
+
+/* ---------- Western: newsprint with a leather strip, brass nail heads, a letterpress double rule ---------- */
+body.wc-theme-western .wc-turn { --wc-turn-glow: rgba(226, 194, 122, .9); font-family: "WC Old Standard TT", Georgia, serif; }
+body.wc-theme-western .wc-turn-frame { border-radius: 2px;
+  background: radial-gradient(circle at 20% 20%, rgba(0, 0, 0, .05) 0 1px, transparent 1px) 0 0 / 9px 9px, linear-gradient(175deg, #f2efe8, #e3ddd0);
+  box-shadow: inset 0 0 0 1px #8b6a45, inset 0 0 30px rgba(110, 80, 40, .18), 0 14px 30px rgba(0, 0, 0, .6); }
+body.wc-theme-western .wc-turn-deco::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 12px;
+  background: linear-gradient(180deg, #6e3b1c, #4f2812); border-bottom: 1px solid #2e170a; border-radius: 2px 2px 0 0; }
+body.wc-theme-western .wc-turn-deco::after { content: ""; position: absolute; inset: 8px; background:
+  radial-gradient(circle, #e2c27a 0 2px, #8b6a45 3px, transparent 4px) 0 100% / 12px 12px no-repeat,
+  radial-gradient(circle, #e2c27a 0 2px, #8b6a45 3px, transparent 4px) 100% 100% / 12px 12px no-repeat; }
+body.wc-theme-western .wc-turn-text { gap: 4px; padding-top: 10px; }
+body.wc-theme-western .wc-turn-kicker { display: flex; align-items: center; gap: 10px; color: #8a3b1e; font-family: "WC Rye", serif; font-size: 17px; font-weight: 400; }
+body.wc-theme-western .wc-turn-kicker::after { content: ""; flex: 1; height: 3px; border-top: 1px solid #2a1e14; border-bottom: 1px solid #2a1e14; }
+body.wc-theme-western .wc-turn-name { color: #2a1e14; font-family: "WC Rye", serif; font-weight: 400; line-height: 1.1; }
+body.wc-theme-western .wc-turn-line { color: #5a4632; font-size: 16px; font-style: italic; }
+body.wc-theme-western .wc-turn-note { padding: 3px 10px; border: 1px solid #6b2a12; border-radius: 0; color: #6b2a12; font-size: 14px; font-weight: 700; background: rgba(138, 59, 30, .08); }
+body.wc-theme-western .wc-turn-card { margin-top: 10px; }
+body.wc-theme-western .wc-turn-card img { border-radius: 4px; rotate: -3deg; filter: sepia(.35); box-shadow: 0 0 0 1px #8b6a45, 0 5px 12px rgba(60, 40, 20, .4); }
+body.wc-theme-western .wc-turn-next { padding-top: 10px; border-left: 1px solid rgba(42, 30, 20, .35); }
+body.wc-theme-western .wc-turn-nextlabel { color: #5a4632; font-size: 15px; font-style: italic; }
+body.wc-theme-western .wc-turn-nextpic { background: #e8e1d2; box-shadow: inset 0 0 0 1px #8b6a45; }
+body.wc-theme-western .wc-turn-nextpic img { filter: sepia(.5); }
+body.wc-theme-western .wc-turn-nextname { color: #2a1e14; font-size: 16px; font-weight: 700; }
+body.wc-theme-western .wc-turn-cutout .wc-turn-portrait img { filter: sepia(.55) contrast(1.05) drop-shadow(0 6px 8px rgba(40, 25, 10, .5)); }
+body.wc-theme-western .wc-turn-square .wc-turn-portrait { rotate: -3deg; padding: 10px;
+  background: radial-gradient(circle at 20% 20%, rgba(0, 0, 0, .05) 0 1px, transparent 1px) 0 0 / 9px 9px, linear-gradient(175deg, #f2efe8, #e3ddd0);
+  box-shadow: inset 0 0 0 1px #8b6a45, 0 18px 30px rgba(0, 0, 0, .65); }
+body.wc-theme-western .wc-turn-square .wc-turn-portrait-in { box-shadow: 0 0 0 1px #2a1e14; }
+body.wc-theme-western .wc-turn-square .wc-turn-portrait img { filter: sepia(.2); }
+body.wc-theme-western .wc-turn-square .wc-turn-portrait::after { content: ""; position: absolute; inset: 2px; z-index: 2; pointer-events: none; background:
+  radial-gradient(circle, #e2c27a 0 2px, #8b6a45 3px, transparent 4px) 0 0 / 10px 10px no-repeat, radial-gradient(circle, #e2c27a 0 2px, #8b6a45 3px, transparent 4px) 100% 0 / 10px 10px no-repeat,
+  radial-gradient(circle, #e2c27a 0 2px, #8b6a45 3px, transparent 4px) 0 100% / 10px 10px no-repeat, radial-gradient(circle, #e2c27a 0 2px, #8b6a45 3px, transparent 4px) 100% 100% / 10px 10px no-repeat; }
+
+/* ---------- Modern: a light grey panel, a signal-orange top bar and dot, rounded corners ---------- */
+body.wc-theme-modern .wc-turn { --wc-turn-glow: rgba(255, 90, 31, .85); font-family: "WC Inter", "Segoe UI", sans-serif; }
+body.wc-theme-modern .wc-turn-frame { background: #e1e4e8; border-radius: 6px; box-shadow: 0 0 0 1px #b5bcc4, 0 14px 30px rgba(0, 0, 0, .5); }
+body.wc-theme-modern .wc-turn-deco::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: #ff5a1f; border-radius: 6px 6px 0 0; }
+body.wc-theme-modern .wc-turn-kicker { display: flex; align-items: center; gap: 8px; color: #b23a0c; font-size: 15px; font-weight: 600; }
+body.wc-theme-modern .wc-turn-kicker::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #ff5a1f; }
+body.wc-theme-modern .wc-turn-name { color: #0b0d10; font-family: "WC Inter Tight", "Segoe UI", sans-serif; font-weight: 800; font-size: 40px; letter-spacing: -.01em; }
+body.wc-theme-modern .wc-turn-line { color: #4b535c; font-family: "WC IBM Plex Mono", monospace; font-size: 14px; }
+body.wc-theme-modern .wc-turn-note { background: rgba(255, 90, 31, .14); color: #8f2e08; border-radius: 4px; }
+body.wc-theme-modern .wc-turn-card img { border-radius: 6px; box-shadow: 0 0 0 1px #b5bcc4, 0 4px 10px rgba(11, 13, 16, .18); }
+body.wc-theme-modern .wc-turn-next { gap: 8px; border-left: 1px solid #c3c9d0; }
+body.wc-theme-modern .wc-turn-nextlabel { color: #4b535c; font-weight: 500; }
+body.wc-theme-modern .wc-turn-nextpic { border-radius: 50%; background: #cbd0d6; }
+body.wc-theme-modern .wc-turn-nextname { color: #0b0d10; }
+body.wc-theme-modern .wc-turn-cutout .wc-turn-portrait img { filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .35)); }
+body.wc-theme-modern .wc-turn-square .wc-turn-portrait { padding: 5px; background: #fff; border-radius: 12px; box-shadow: 0 0 0 1px #b5bcc4, 0 18px 34px rgba(0, 0, 0, .5); }
+body.wc-theme-modern .wc-turn-square .wc-turn-portrait-in { border-radius: 8px; }
+body.wc-theme-modern .wc-turn-square .wc-turn-portrait::after { content: ""; position: absolute; right: 12px; bottom: 12px; z-index: 2; width: 14px; height: 14px;
+  border-radius: 50%; background: #ff5a1f; box-shadow: 0 0 0 3px #fff; }
+
+/* ---------- Supers: a comic panel on halftone paper, ink outlines, hard offset shadows, caption boxes ---------- */
+body.wc-theme-supers .wc-turn { --wc-turn-glow: rgba(217, 180, 74, .95); font-family: "WC Barlow", sans-serif; }
+body.wc-theme-supers .wc-turn-frame { border-radius: 2px;
+  background: radial-gradient(circle, rgba(20, 28, 44, .09) 1px, transparent 1.4px) 0 0 / 6px 6px, linear-gradient(180deg, #e3dfd5, #d8d3c7);
+  box-shadow: inset 0 0 0 3px #1b2130, 7px 7px 0 #1b2130, 0 16px 30px rgba(0, 0, 0, .5); }
+body.wc-theme-supers .wc-turn-text { gap: 4px; }
+body.wc-theme-supers .wc-turn-kicker { align-self: flex-start; padding: 3px 10px; background: #d9b44a; box-shadow: inset 0 0 0 2px #1b2130; color: #1b2130; font-size: 14px; }
+body.wc-theme-supers .wc-turn-name { color: #1b2130; font-family: "WC Bebas Neue", sans-serif; font-weight: 400; font-size: 54px; line-height: .95; letter-spacing: .02em; }
+body.wc-theme-supers .wc-turn-line { color: #3a4152; font-weight: 600; }
+body.wc-theme-supers .wc-turn-notes { gap: 6px 10px; margin-bottom: 3px; }
+body.wc-theme-supers .wc-turn-note { padding: 4px 10px; background: #9e2f2a; box-shadow: inset 0 0 0 2px #1b2130, 3px 3px 0 #1b2130; color: #fbf6ea; font-size: 14px; border-radius: 0; }
+body.wc-theme-supers .wc-turn-card img { border-radius: 3px; rotate: 5deg; box-shadow: 0 0 0 3px #1b2130, 5px 5px 0 #1b2130; }
+body.wc-theme-supers .wc-turn-next { gap: 8px; padding-left: 16px; border-left: 3px solid #1b2130; }
+body.wc-theme-supers .wc-turn-nextlabel { color: #3a4152; font-size: 14px; font-weight: 600; }
+body.wc-theme-supers .wc-turn-nextpic { background: #c9c3b5; box-shadow: inset 0 0 0 2px #1b2130; }
+body.wc-theme-supers .wc-turn-nextname { color: #1b2130; font-size: 16px; font-weight: 700; }
+body.wc-theme-supers .wc-turn-cutout .wc-turn-portrait img { filter: contrast(1.1) saturate(.8) drop-shadow(2px 0 0 #1b2130) drop-shadow(-2px 0 0 #1b2130) drop-shadow(0 -2px 0 #1b2130); }
+body.wc-theme-supers .wc-turn-square .wc-turn-portrait { rotate: -4deg; padding: 6px; background: #fbf6ea; box-shadow: inset 0 0 0 3px #1b2130, 8px 8px 0 #1b2130, 0 18px 30px rgba(0, 0, 0, .45); }
+body.wc-theme-supers .wc-turn-square .wc-turn-portrait-in { box-shadow: 0 0 0 2px #1b2130; }
