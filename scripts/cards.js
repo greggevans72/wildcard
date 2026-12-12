@@ -892,6 +892,11 @@ export function registerCardHooks() {
         btn.dataset.tooltip = game.settings.get(ID, "playerFreeReroll") ? "Free reroll (no Benny spent)" : "Free reroll (GM only, no Benny spent)";
       }
       if (action === "retarget" && !game.user.isGM) { btn.remove(); continue; }
+      if (action === "reroll-dmg-free") {
+        const open = game.settings.get(ID, "playerFreeReroll");
+        if (f.superseded || !(game.user.isGM || (canAct && open))) { btn.remove(); continue; }
+        btn.dataset.tooltip = open ? "Free reroll (no Benny spent)" : "Free reroll (GM only, no Benny spent)";
+      }
       if (action === "reroll-dmg" && f.superseded) { spent(btn); continue; }
       if ((action === "damage" || action === "retarget") && f.superseded) { if (action === "retarget") { btn.remove(); } else { btn.disabled = true; btn.textContent = "Rerolled below"; } continue; }
       if (action === "reroll-dmg" && !canAct) { btn.remove(); continue; }
@@ -926,6 +931,7 @@ export function registerCardHooks() {
           if (action === "reroll") await reroll(message);
           else if (action === "reroll-free") await reroll(message, { free: true });
           else if (action === "retarget") await retarget(message);
+          else if (action === "reroll-dmg-free") await rollDamage(message, 0, { free: true, area: f.dmg?.each ? { targets: f.dmg.targets, each: true } : null });
           else if (action === "reroll-dmg") await rollDamage(message, 0, { benny: true, area: f.dmg?.each ? { targets: f.dmg.targets, each: true } : null });
           else if (action === "damage") {
             const created = await rollDamage(message, Number(btn.dataset.wcShot) || 0);

@@ -36,7 +36,7 @@ export function buildDamageContent(d) {
   </details>`;
   return `
   <div class="wc-card wc-damage">
-    <div class="wc-head"><strong>${esc(d.name)}</strong><span class="wc-sub">Damage${d.ap ? `, AP ${d.ap}` : ""}${d.raises ? `, raise die added` : ""}${d.rerolled ? ", rerolled" : ""}</span><span class="wc-gm wc-gm-corner" role="button" tabindex="0" data-wc-action="gm" data-tooltip="GM only: add or subtract damage" aria-label="GM adjust damage"></span></div>
+    <div class="wc-head"><strong>${esc(d.name)}</strong><span class="wc-sub">Damage${d.ap ? `, AP ${d.ap}` : ""}${d.raises ? `, raise die added` : ""}${d.rerolled ? (d.free ? ", free reroll" : ", rerolled") : ""}</span><span class="wc-gm wc-gm-corner" role="button" tabindex="0" data-wc-action="gm" data-tooltip="GM only: add or subtract damage" aria-label="GM adjust damage"></span></div>
     ${each ? `<div class="wc-result"><span class="wc-verdict">Rolled separately for each target<small>${esc(d.formula)}</small></span></div>`
       : `<div class="wc-result"><span class="wc-total">${final}</span>
       <span class="wc-verdict">Damage<small>${esc(d.formula)}</small></span></div>`}
@@ -48,7 +48,7 @@ export function buildDamageContent(d) {
         <button type="button" data-wc-action="apply" data-wc-target="selected">Apply</button>
       </span></div>`}</div>
     ${detail}
-    <div class="wc-actions">${d.targets.length > 1 ? `<button type="button" class="wc-secondary wc-gm" data-wc-action="apply-all">Apply to all</button>` : ""}${d.src ? `<button type="button" class="wc-secondary wc-mini" data-wc-action="reroll-dmg" data-tooltip="Reroll damage, spend a Benny" aria-label="Reroll damage with a Benny">${ICON.benny}</button>` : ""}<button type="button" class="wc-secondary wc-mini" data-wc-action="area" data-tooltip="Area damage: hit every token inside a template" aria-label="Area damage">${fa("bullseye")}</button></div>
+    <div class="wc-actions">${d.targets.length > 1 ? `<button type="button" class="wc-secondary wc-gm" data-wc-action="apply-all">Apply to all</button>` : ""}${d.src ? `<button type="button" class="wc-secondary wc-mini wc-gm" data-wc-action="reroll-dmg-free" data-tooltip="Free reroll (GM only, no Benny spent)" aria-label="Free reroll damage">${ICON.arrow}</button><button type="button" class="wc-secondary wc-mini" data-wc-action="reroll-dmg" data-tooltip="Reroll damage, spend a Benny" aria-label="Reroll damage with a Benny">${ICON.benny}</button>` : ""}<button type="button" class="wc-secondary wc-mini" data-wc-action="area" data-tooltip="Area damage: hit every token inside a template" aria-label="Area damage">${fa("bullseye")}</button></div>
   </div>`;
 }
 
@@ -141,13 +141,14 @@ const diceVals = x => x.aced ? x.rolls.map((n, i) => aceNum(n, x.aced[i])).join(
  * Roll damage and post the card. area = { targets, each }: aim it at those tokens instead of the attack's targets, and with each = true
  * roll separately for every one of them, all on this one card.
  */
-export async function rollDamage(message, shotIdx, { benny = false, area = null } = {}) {
+export async function rollDamage(message, shotIdx, { benny = false, free = false, area = null } = {}) {
   const mf = message.flags[ID];
   const st = mf.kind === "damage" ? mf.dmg.src : mf.state;
   if (mf.kind === "damage") shotIdx = st.shotIdx;
   // Which attack this damage belongs to (Dead Shot and Mighty Blow count the round's first): the attack card and shot, a Sweep's
   // shared roll, or, kept on the damage card, the attack it came from.
   const attackKey = st.attackKey ?? (st.sweepGroup ? `${st.sweepGroup}:${shotIdx}` : message.id ? `${message.id}:${shotIdx}` : foundry.utils.randomID());
+  if (free && !game.user.isGM && !game.settings.get(ID, "playerFreeReroll")) { ui.notifications.warn("WildCard: free rerolls are GM only at this table."); return; }
   const setup = await damageSetup({ ...st, attackKey }, shotIdx, { benny });
   if (!setup) return;
   const { item, actor, ap } = setup;
@@ -175,7 +176,7 @@ export async function rollDamage(message, shotIdx, { benny = false, area = null 
 
   const d = {
     src: { dmgMods: st.dmgMods ?? [], itemUuid: st.itemUuid, actorUuid: st.actorUuid, kind: st.kind, tn: st.tn, shots: st.shots, object: !!st.object, targets: area?.targets ? targets : st.targets, shotIdx, attackKey },
-    rerolled: benny, name: item.name, ap, raises: setup.raises, heavy: setup.heavy, formula: main.roll.formula, rolled: main.total, mods, adj: [], each,
+    rerolled: benny || free, free, name: item.name, ap, raises: setup.raises, heavy: setup.heavy, formula: main.roll.formula, rolled: main.total, mods, adj: [], each,
     targets: targets.map((t, i) => each ? { ...t, rolled: results[i].total, dice: diceOf(results[i].roll) } : t),
     dice: diceOf(main.roll)
   };
@@ -184,7 +185,7 @@ export async function rollDamage(message, shotIdx, { benny = false, area = null 
     speaker: ChatMessage.getSpeaker({ actor }),
     flags: { [ID]: { kind: "damage", dmg: d, total: main.total, ap, applied: [], soaking: [] } }
   });
-  if (benny && mf.kind === "damage") await supersede(message);
+  if ((benny || free) && mf.kind === "damage") await supersede(message);
   return created;
 }
 

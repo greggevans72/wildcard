@@ -1,4 +1,4 @@
-# WildCard 1.4.1
+# WildCard 1.4.2
 
 A Foundry VTT module for **Savage Worlds (SWADE)** that puts attacks, skill rolls, damage, soaking and area blasts on tidy chat cards, so most of a fight is a few clicks. Built for Foundry v13/v14 and SWADE 6.0.4.
 
@@ -15,7 +15,7 @@ WildCard isn't listed in Foundry's built-in module browser, so searching there w
 ## What it does
 - **Roll from the sheet.** Click a skill, attribute, weapon or power name and a roll dialog opens. Nothing is posted until you press Roll. Hold Shift, Ctrl or Alt while clicking for SWADE's normal roll.
 - **Automatic modifiers.** Wounds, fatigue, Distracted, range, cover, Min Str, edges and active effects are added for you and shown as chips on the card.
-- **Wild Die and Bennies.** Every roll has a Benny reroll, plus a GM free reroll and GM adjust. The Wild Die uses the owner's Dice So Nice look.
+- **Wild Die and Bennies.** Every roll, damage included, has a Benny reroll, plus a GM free reroll and GM adjust. The Wild Die uses the owner's Dice So Nice look.
 - **Rate of fire.** One trait die per shot plus a Wild Die, each shot judged and given its own damage button.
 - **Damage, soak and Apply.** Roll damage (with raises), Soak with a Benny, Apply to the token, and the GM can Undo an application.
 - **Merchants (optional).** NPC shops: buy with your money, sell your gear for a share of its price. Turned on in Loot and trading.
