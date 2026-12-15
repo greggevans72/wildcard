@@ -183,7 +183,7 @@ export async function rollDamage(message, shotIdx, { benny = false, free = false
   const created = await ChatMessage.create({
     content: buildDamageContent(d), rolls: results.map(r => r.roll),
     speaker: ChatMessage.getSpeaker({ actor }),
-    flags: { [ID]: { kind: "damage", dmg: d, total: main.total, ap, applied: [], soaking: [] } }
+    flags: { [ID]: { kind: "damage", dmg: d, total: main.total, ap, applied: [], soaking: [], ...((benny || free) && mf.tplUuid ? { tplUuid: mf.tplUuid } : {}) } }
   });
   if ((benny || free) && mf.kind === "damage") await supersede(message);
   return created;

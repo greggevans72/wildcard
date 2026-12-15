@@ -266,11 +266,11 @@ export async function postRoll({ actor, mode, subtitle, item = null, res, tn = 4
 async function reroll(message, { free = false } = {}) {
   const st = foundry.utils.deepClone(message.flags[ID].state);
   const actor = await fromUuid(st.actorUuid);
-  if (!actor?.isOwner) return;
-  if (!mayAct(message, actor)) return ui.notifications.warn("WildCard: only the player who rolled, the character's player, or the GM can reroll this.");
-  if (free && !game.user.isGM && !game.settings.get(ID, "playerFreeReroll")) return ui.notifications.warn("WildCard: free rerolls are GM only at this table.");
-  if (st.crit && SWADE.critRerollLocked()) return ui.notifications.warn("WildCard: a critical failure can't be rerolled.");
-  if (!free && !(await SWADE.spendBenny(actor))) return;
+  if (!actor?.isOwner) return false;
+  if (!mayAct(message, actor)) { ui.notifications.warn("WildCard: only the player who rolled, the character's player, or the GM can reroll this."); return false; }
+  if (free && !game.user.isGM && !game.settings.get(ID, "playerFreeReroll")) { ui.notifications.warn("WildCard: free rerolls are GM only at this table."); return false; }
+  if (st.crit && SWADE.critRerollLocked()) { ui.notifications.warn("WildCard: a critical failure can't be rerolled."); return false; }
+  if (!free && !(await SWADE.spendBenny(actor))) return false;
 
   // Edges that help only on a benny reroll (bennyTrait effects, Elan): on every benny reroll, never on a free one.
   const bonus = SWADE.bennyRerollMods(actor), bonusLabels = new Set(bonus.map(m => m.label));
@@ -345,6 +345,7 @@ async function reroll(message, { free = false } = {}) {
     await supersede(m);
     if (made && s.powerFx) await requestPowerApply(made.id);
   }
+  return true;
 }
 
 /* ---------- Icons (inline SVG, so they never depend on a font) ---------- */
@@ -462,10 +463,10 @@ async function gmAdjust(message) {
 async function soakRoll(message, targetUuid) {
   const f = message.flags[ID];
   const actor = await actorFromUuid(targetUuid);
-  if (!actor) return;
-  if (!actor.isOwner) return ui.notifications.warn("WildCard: only the owner of that character, or the GM, can roll a soak.");
-  if (!SWADE.isWildCard(actor)) return ui.notifications.warn(`${nameOf(actor)} is an Extra and can't soak.`);
-  if (!(await SWADE.spendBenny(actor))) return;
+  if (!actor) return false;
+  if (!actor.isOwner) { ui.notifications.warn("WildCard: only the owner of that character, or the GM, can roll a soak."); return false; }
+  if (!SWADE.isWildCard(actor)) { ui.notifications.warn(`${nameOf(actor)} is an Extra and can't soak.`); return false; }
+  if (!(await SWADE.spendBenny(actor))) return false;
 
   const mods = [...SWADE.traitMods(actor, { attr: "vigor" }), ...SWADE.soakMods(actor)];
   const res = await rollPool(true, SWADE.attributeDie(actor, "vigor"), mods, 1, actor);
@@ -474,6 +475,7 @@ async function soakRoll(message, targetUuid) {
     soak: { damage: dmgFor(f, targetUuid), ap: f.ap, targetUuid, heavy: !!f.dmg?.heavy, damageMessageId: message.id }
   });
   requestMark({ messageId: message.id, targetUuid, list: "soaking" });
+  return true;
 }
 
 /* ---------- GM-authoritative actions (players ask, the GM client does it) ---------- */
@@ -713,14 +715,15 @@ async function executeManeuverOoc({ messageId }) {
 async function retarget(message) {
   const st = foundry.utils.deepClone(message.flags[ID].state);
   const ts = [...game.user.targets];
-  if (!ts.length) return ui.notifications.warn("WildCard: target a token first (T key or the target button on the token).");
+  if (!ts.length) { ui.notifications.warn("WildCard: target a token first (T key or the target button on the token)."); return false; }
   st.targets = ts.map(t => ({ uuid: t.document.uuid, name: t.name }));
   const melee = st.kind === "melee" && ts[0].actor;
   if (melee) st.tn = SWADE.parry(ts[0].actor);
   st.notes = [...(st.notes ?? []).filter(n => !n.startsWith("Retargeted")), `Retargeted to ${ts.map(t => t.name).join(", ")}${melee ? `, TN ${st.tn}` : ". Range and cover were not recalculated"}`];
   // New targets: Roll damage, Area damage and Stun targets can be used again.
   const reopen = Object.fromEntries(Object.keys(message.flags[ID].used ?? {}).map(k => [`flags.${ID}.used.${k}`, null]));
-  return message.update({ content: buildContent(st), [`flags.${ID}.state`]: st, ...reopen });
+  await message.update({ content: buildContent(st), [`flags.${ID}.state`]: st, ...reopen });
+  return true;
 }
 
 /** A reroll button on a card that has been rerolled already: keep the small icon, grey it out, explain in the tooltip. */
@@ -908,6 +911,8 @@ export function registerCardHooks() {
         if (f.soaking?.includes(target)) { btn.disabled = true; btn.textContent = "Soak rolled"; continue; }
       }
       if (action === "apply-soak" && f.superseded && !f.applied?.includes(target)) { btn.disabled = true; btn.textContent = "Rerolled below"; continue; }
+      // A damage card that was rerolled: Apply and Soak switch off for targets it was not applied to, so the old roll can't be used.
+      if ((action === "apply" || action === "soak") && f.kind === "damage" && f.superseded && !pickSelected && !f.applied?.includes(target)) { btn.disabled = true; btn.textContent = "Rerolled below"; continue; }
       if ((action === "apply" || action === "apply-soak") && f.applied?.includes(target)) {
         btn.disabled = true; btn.textContent = "Applied"; continue;
       }
@@ -928,17 +933,19 @@ export function registerCardHooks() {
         }
         btn.disabled = !pickSelected;
         try {
-          if (action === "reroll") await reroll(message);
-          else if (action === "reroll-free") await reroll(message, { free: true });
-          else if (action === "retarget") await retarget(message);
-          else if (action === "reroll-dmg-free") await rollDamage(message, 0, { free: true, area: f.dmg?.each ? { targets: f.dmg.targets, each: true } : null });
-          else if (action === "reroll-dmg") await rollDamage(message, 0, { benny: true, area: f.dmg?.each ? { targets: f.dmg.targets, each: true } : null });
+          // A button comes back when its action was cancelled or refused (a closed Benny dialog, no Bennies, no target), so it can be tried again.
+          const area = f.dmg?.each ? { targets: f.dmg.targets, each: true } : null;
+          if (action === "reroll") { if (!(await reroll(message))) btn.disabled = false; }
+          else if (action === "reroll-free") { if (!(await reroll(message, { free: true }))) btn.disabled = false; }
+          else if (action === "retarget") { if (!(await retarget(message))) btn.disabled = false; }
+          else if (action === "reroll-dmg-free") { if (!(await rollDamage(message, 0, { free: true, area }))) btn.disabled = false; }
+          else if (action === "reroll-dmg") { if (!(await rollDamage(message, 0, { benny: true, area }))) btn.disabled = false; }
           else if (action === "damage") {
             const created = await rollDamage(message, Number(btn.dataset.wcShot) || 0);
             if (created?.id) await markUsed(message, usedKey("damage", btn.dataset.wcShot), created.id);
             else btn.disabled = false;
           }
-          else if (action === "soak") await soakRoll(message, target);
+          else if (action === "soak") { if (!(await soakRoll(message, target))) btn.disabled = false; }
           else if (action === "apply") requestApply({ messageId: message.id, targetUuid: target, damage: dmgFor(f, target), ap: f.ap, heavy: !!f.dmg?.heavy });
           else if (action === "apply-soak") {
             const n = st.crit ? 0 : soakedBy(st.shots[0].total);

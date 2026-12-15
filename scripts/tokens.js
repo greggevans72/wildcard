@@ -1,6 +1,5 @@
 import { ID } from "./util.js";
 import { isDropBase } from "./loot-core.js";
-import { SWADE } from "./swade.js";
 
 /** Grid squares across for a creature of a given SWADE size. */
 export const gridSize = size => (size <= -3 ? 0.5 : size <= 3 ? 1 : size <= 7 ? 2 : size <= 11 ? 3 : 4);
@@ -47,7 +46,8 @@ export function numberToken(doc, actor) {
   const scene = doc.parent;
   if (!scene || actor?.type !== "npc" || doc.actorLink || isDropBase(actor)) return;
   const base = String(actor.prototypeToken?.name || actor.name).trim();
-  const numbered = new RegExp(`^${RegExp.escape(base)} \\((\\d+)\\)$`);
+  const escaped = base.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const numbered = new RegExp(`^${escaped} \\((\\d+)\\)$`);
   const own = numbered.exec(doc.name);
   if (doc.name.trim() !== base && !own) return;
   const key = `${scene.id}.${actor.id}`;

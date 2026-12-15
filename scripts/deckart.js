@@ -1,9 +1,9 @@
 import { ID, esc } from "./util.js";
 
 /**
- * Action Deck art: the GM points WildCard at a folder of card pictures and the world's SWADE Action Deck (and the
- * cards of it lying in piles and hands) show those instead. Each card's own picture is saved in a flag first, so
- * "Restore" puts everything back exactly. The pictures aren't part of WildCard: the GM supplies the folder.
+ * Action Deck art: the world's SWADE Action Deck (and the cards of it lying in piles and hands) shows card pictures from
+ * the included deck-art folder, or from a folder the GM picks. Each card's own picture is saved in a flag first, so
+ * "Restore" puts everything back exactly.
  * Files are matched to cards by name, not by a fixed naming scheme (see cardKey).
  */
 

@@ -1,7 +1,7 @@
 import { SWADE } from "./swade.js";
 import { rollPool } from "./roll.js";
 import { postRoll, postFixedDamage, toGM, vehicleOccupants, mayAct, succeeds, creativeFor } from "./cards.js";
-import { ID, esc, nameOf, actorFromUuid, BENNY_REROLL, KEEP_RESULT } from "./util.js";
+import { ID, esc, nameOf, actorFromUuid, actorOf, BENNY_REROLL, KEEP_RESULT } from "./util.js";
 
 /**
  * Table results applied to tokens: the SWADE core Fear Table, Vehicle Critical Hits, Injury Table (with its Guts and Head
@@ -149,7 +149,6 @@ async function crewHit(vehicle, hit) {
 }
 
 /* ---------- Injury Table ---------- */
-const DIE = { agility: "Agility", vigor: "Vigor", strength: "Strength", smarts: "Smarts", spirit: "Spirit" };
 
 /** One die type down (two sides), never below d4. Returns the change, or null when the die is already d4. */
 function dieDown(actor, attr) {
@@ -270,7 +269,7 @@ export function registerTables() {
     const st = message.flags?.[ID]?.state;
     if (st?.outcome?.type !== "test") return;
     const done = message.flags[ID].testApplied;
-    const actor = fromUuidSync(st.actorUuid);
+    const actor = actorOf(st.actorUuid);
     for (const btn of html.querySelectorAll("[data-wc-test]")) {
       if (!mayAct(message, actor)) { btn.remove(); continue; }
       if (done || message.flags[ID].superseded) {
